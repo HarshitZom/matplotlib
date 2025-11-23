@@ -1580,6 +1580,46 @@ class DraggableBase:
     def finalize_offset(self):
         pass
 
+    def __getstate__(self):
+        """
+        Return the state for pickling.
+
+        Excludes canvas reference and callback IDs, which cannot be pickled.
+        """
+        # Get state without canvas and cids
+        state = self.__dict__.copy()
+        # Remove unpicklable attributes
+        state.pop('canvas', None)
+        state.pop('cids', None)
+        state.pop('_c1', None)
+        # Remove background if it exists (it's a buffer that can't be pickled)
+        state.pop('background', None)
+
+        return state
+
+    def __setstate__(self, state):
+        """
+        Restore the state after unpickling.
+
+        Restores canvas reference and reconnects event callbacks.
+        """
+        # Restore state
+        self.__dict__.update(state)
+
+        # Restore canvas reference from ref_artist
+        self.canvas = self.ref_artist.figure.canvas
+
+        # Restore _use_blit based on current canvas capabilities
+        self._use_blit = self._use_blit and self.canvas.supports_blit
+
+        # Reconnect callbacks
+        self.cids = [
+            self.canvas.callbacks._connect_picklable(
+                'pick_event', self.on_pick),
+            self.canvas.callbacks._connect_picklable(
+                'button_release_event', self.on_release),
+        ]
+
 
 class DraggableOffsetBox(DraggableBase):
     def __init__(self, ref_artist, offsetbox, use_blit=False):

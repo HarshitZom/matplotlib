@@ -282,3 +282,60 @@ def test_dynamic_norm():
 def test_vertexselector():
     line, = plt.plot([0, 1], picker=True)
     pickle.loads(pickle.dumps(VertexSelector(line)))
+
+
+def test_draggable_legend():
+    """Test that a figure with a draggable legend can be pickled."""
+    fig, ax = plt.subplots()
+    time = [0, 1, 2, 3, 4]
+    speed = [40, 43, 45, 47, 48]
+    ax.plot(time, speed, label="speed")
+    leg = ax.legend()
+    leg.set_draggable(True)
+
+    # Test pickling
+    pkl = BytesIO()
+    pickle.dump(fig, pkl, pickle.HIGHEST_PROTOCOL)
+    loaded_fig = pickle.loads(pkl.getbuffer())
+
+    # Verify the draggable legend is preserved
+    loaded_ax = loaded_fig.axes[0]
+    loaded_leg = loaded_ax.get_legend()
+    assert loaded_leg is not None
+    assert loaded_leg.get_draggable() is True
+
+    plt.close(fig)
+    plt.close(loaded_fig)
+
+
+def test_draggable_annotation():
+    """Test that a figure with a draggable annotation can be pickled."""
+    fig, ax = plt.subplots()
+    ax.plot([0, 1, 2], [0, 1, 2])
+    ann = ax.annotate("Test", xy=(1, 1), xytext=(1.5, 1.5),
+                     arrowprops=dict(arrowstyle="->"))
+    ann.set_draggable(True)
+
+    # Test pickling
+    pkl = BytesIO()
+    pickle.dump(fig, pkl, pickle.HIGHEST_PROTOCOL)
+    loaded_fig = pickle.loads(pkl.getbuffer())
+
+    # Verify the annotation exists and is draggable
+    loaded_ax = loaded_fig.axes[0]
+    # Find the annotation in the loaded figure
+    loaded_ann = None
+    for child in loaded_ax.get_children():
+        if hasattr(child, 'get_text') and hasattr(child, 'xy'):
+            try:
+                if child.get_text() == "Test":
+                    loaded_ann = child
+                    break
+            except AttributeError:
+                pass
+
+    assert loaded_ann is not None
+    assert loaded_ann.get_draggable() is True
+
+    plt.close(fig)
+    plt.close(loaded_fig)
