@@ -7811,6 +7811,48 @@ def test_ytickcolor_is_not_yticklabelcolor():
         assert tick.label1.get_color() == 'blue'
 
 
+def test_xaxis_offsetText_color():
+    """Test that xaxis offsetText respects xtick.labelcolor."""
+    plt.rcParams['xtick.color'] = 'yellow'
+    plt.rcParams['xtick.labelcolor'] = 'blue'
+    ax = plt.axes()
+    # Force the creation of offsetText by using large numbers
+    ax.plot([1e9, 2e9, 3e9], [1, 2, 3])
+    offset_text = ax.xaxis.get_offset_text()
+    assert offset_text.get_color() == 'blue'
+
+
+def test_yaxis_offsetText_color():
+    """Test that yaxis offsetText respects ytick.labelcolor."""
+    plt.rcParams['ytick.color'] = 'yellow'
+    plt.rcParams['ytick.labelcolor'] = 'blue'
+    ax = plt.axes()
+    # Force the creation of offsetText by using large numbers
+    ax.plot([1, 2, 3], [1e9, 2e9, 3e9])
+    offset_text = ax.yaxis.get_offset_text()
+    assert offset_text.get_color() == 'blue'
+
+
+def test_xaxis_offsetText_color_inherit():
+    """Test that xaxis offsetText inherits from xtick.color when labelcolor='inherit'."""
+    plt.rcParams['xtick.color'] = 'green'
+    plt.rcParams['xtick.labelcolor'] = 'inherit'
+    ax = plt.axes()
+    ax.plot([1e9, 2e9, 3e9], [1, 2, 3])
+    offset_text = ax.xaxis.get_offset_text()
+    assert offset_text.get_color() == 'green'
+
+
+def test_yaxis_offsetText_color_inherit():
+    """Test that yaxis offsetText inherits from ytick.color when labelcolor='inherit'."""
+    plt.rcParams['ytick.color'] = 'green'
+    plt.rcParams['ytick.labelcolor'] = 'inherit'
+    ax = plt.axes()
+    ax.plot([1, 2, 3], [1e9, 2e9, 3e9])
+    offset_text = ax.yaxis.get_offset_text()
+    assert offset_text.get_color() == 'green'
+
+
 @pytest.mark.parametrize('size', [size for size in mfont_manager.font_scalings
                                   if size is not None] + [8, 10, 12])
 @mpl.style.context('default')
