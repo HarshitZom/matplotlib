@@ -1,0 +1,17 @@
+HPacker and VPacker alignment
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+The ``align`` parameter in `~matplotlib.offsetbox.HPacker` and
+`~matplotlib.offsetbox.VPacker` had reversed behavior for ``"top"`` and
+``"bottom"`` alignment in HPacker, and ``"left"`` and ``"right"`` alignment
+in VPacker. This has been corrected:
+
+- ``HPacker(align="top")`` now correctly aligns boxes at their top edges
+  (previously aligned at bottom)
+- ``HPacker(align="bottom")`` now correctly aligns boxes at their bottom edges
+  (previously aligned at top)
+- ``VPacker(align="left")`` now correctly aligns boxes at their left edges
+  (previously aligned at right)
+- ``VPacker(align="right")`` now correctly aligns boxes at their right edges
+  (previously aligned at left)
+
+Note that ``"baseline"`` and ``"center"`` alignments were not affected by this bug.

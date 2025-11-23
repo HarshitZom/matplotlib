@@ -12,8 +12,8 @@ import matplotlib.lines as mlines
 from matplotlib.backend_bases import MouseButton, MouseEvent
 
 from matplotlib.offsetbox import (
-    AnchoredOffsetbox, AnnotationBbox, AnchoredText, DrawingArea, OffsetBox,
-    OffsetImage, TextArea, _get_packed_offsets)
+    AnchoredOffsetbox, AnnotationBbox, AnchoredText, DrawingArea, HPacker,
+    OffsetBox, OffsetImage, TextArea, VPacker, _get_packed_offsets)
 
 
 @image_comparison(['offsetbox_clipping'], remove_text=True)
@@ -335,3 +335,79 @@ def test_arrowprops_copied():
                         arrowprops=arrowprops)
     assert ab.arrowprops is not ab
     assert arrowprops["relpos"] == (.3, .7)
+
+
+def test_hpacker_align():
+    """Test that HPacker top and bottom alignment work correctly."""
+    fig, ax = plt.subplots()
+
+    # Create two drawing areas of different heights
+    da1 = DrawingArea(10, 20, 0, 0)
+    da2 = DrawingArea(10, 30, 0, 0)
+
+    renderer = fig.canvas.get_renderer()
+
+    # Test bottom alignment
+    pack_bottom = HPacker(children=[da1, da2], align="bottom")
+    w, h, xd, yd, offsets = pack_bottom.get_extent_offsets(renderer)
+
+    # For bottom alignment, all boxes should have the same bottom edge
+    # This means their y-offsets should be equal (or equal to their descent)
+    # da1 has height 20, da2 has height 30
+    # Bottom alignment: both should start at y=0
+    assert offsets[0][1] == offsets[1][1], \
+        f"Bottom align failed: offsets {offsets[0][1]} != {offsets[1][1]}"
+
+    # Test top alignment
+    pack_top = HPacker(children=[da1, da2], align="top")
+    w, h, xd, yd, offsets = pack_top.get_extent_offsets(renderer)
+
+    # For top alignment, all boxes should have the same top edge
+    # The top of a box is at: offset_y + (height - ydescent)
+    # Since ydescent is 0 for DrawingArea, top = offset_y + height
+    # For da1 (height=20): top should be at offset[0][1] + 20
+    # For da2 (height=30): top should be at offset[1][1] + 30
+    # These should be equal
+    top1 = offsets[0][1] + 20
+    top2 = offsets[1][1] + 30
+    assert_allclose(top1, top2, rtol=1e-10,
+                   err_msg=f"Top align failed: {top1} != {top2}")
+
+    plt.close(fig)
+
+
+def test_vpacker_align():
+    """Test that VPacker left and right alignment work correctly."""
+    fig, ax = plt.subplots()
+
+    # Create two drawing areas of different widths
+    da1 = DrawingArea(20, 10, 0, 0)
+    da2 = DrawingArea(30, 10, 0, 0)
+
+    renderer = fig.canvas.get_renderer()
+
+    # Test left alignment
+    pack_left = VPacker(children=[da1, da2], align="left")
+    w, h, xd, yd, offsets = pack_left.get_extent_offsets(renderer)
+
+    # For left alignment, all boxes should have the same left edge
+    # This means their x-offsets should be equal (or equal to their descent)
+    assert offsets[0][0] == offsets[1][0], \
+        f"Left align failed: offsets {offsets[0][0]} != {offsets[1][0]}"
+
+    # Test right alignment
+    pack_right = VPacker(children=[da1, da2], align="right")
+    w, h, xd, yd, offsets = pack_right.get_extent_offsets(renderer)
+
+    # For right alignment, all boxes should have the same right edge
+    # The right of a box is at: offset_x + (width - xdescent)
+    # Since xdescent is 0 for DrawingArea, right = offset_x + width
+    # For da1 (width=20): right should be at offset[0][0] + 20
+    # For da2 (width=30): right should be at offset[1][0] + 30
+    # These should be equal
+    right1 = offsets[0][0] + 20
+    right2 = offsets[1][0] + 30
+    assert_allclose(right1, right2, rtol=1e-10,
+                   err_msg=f"Right align failed: {right1} != {right2}")
+
+    plt.close(fig)
