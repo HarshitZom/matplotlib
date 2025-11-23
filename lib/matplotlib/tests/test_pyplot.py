@@ -383,3 +383,39 @@ def test_doc_pyplot_summary():
             f"The following functions are listed in the pyplot documentation, "
             f"but they do not exist in pyplot. "
             f"Please remove them from doc/api/pyplot_summary.rst: {extra!r}")
+
+
+def test_get_backend_preserves_figures_in_context():
+    """
+    Test that get_backend() doesn't clear figures created in rc_context.
+
+    Regression test for issue where calling get_backend() would trigger
+    backend resolution, which would close all figures including those
+    created in an rc_context before the backend was resolved.
+    """
+    # Close all existing figures first
+    plt.close('all')
+
+    # Create a figure inside rc_context
+    with mpl.rc_context():
+        fig = plt.figure()
+
+    # Record the state before calling get_backend
+    gcf_before = plt._pylab_helpers.Gcf.figs.copy()
+    assert len(gcf_before) == 1, "Figure should exist after creation"
+
+    # Calling get_backend should not clear the figures
+    # (This would trigger backend resolution if not yet resolved)
+    _ = mpl.get_backend()
+
+    # Check that figures are still present
+    gcf_after = plt._pylab_helpers.Gcf.figs.copy()
+    assert gcf_before == gcf_after, (
+        f"get_backend() cleared figures from Gcf.figs.\n"
+        f"Before: {gcf_before}\n"
+        f"After: {gcf_after}"
+    )
+
+    # Verify that plt.close(fig) still works
+    plt.close(fig)
+    assert len(plt._pylab_helpers.Gcf.figs) == 0

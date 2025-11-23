@@ -208,7 +208,10 @@ def _get_backend_mod():
 
 def switch_backend(newbackend):
     """
-    Close all open figures and set the Matplotlib backend.
+    Set the Matplotlib backend.
+
+    When switching from one backend to another, all open figures are closed.
+    However, during initial backend resolution, existing figures are preserved.
 
     The argument is case-insensitive.  Switching to an interactive backend is
     possible only if no event loop for another interactive backend has started.
@@ -222,7 +225,11 @@ def switch_backend(newbackend):
     global _backend_mod
     # make sure the init is pulled up so we can assign to it later
     import matplotlib.backends
-    close("all")
+    # Only close figures if we're actually switching backends (not during
+    # initial backend setup). This prevents figures created before backend
+    # resolution from being inadvertently closed.
+    if _backend_mod is not None:
+        close("all")
 
     if newbackend is rcsetup._auto_backend_sentinel:
         current_framework = cbook._get_running_interactive_framework()
