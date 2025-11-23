@@ -902,3 +902,46 @@ def test_annotate_offset_fontsize():
     points_coords, fontsize_coords = [ann.get_window_extent() for ann in anns]
     fig.canvas.draw()
     assert str(points_coords) == str(fontsize_coords)
+
+
+def test_text_antialiased():
+    # Test that Text antialiased property works correctly
+    text = Text(0, 0, 'test')
+
+    # Test setting antialiased to True
+    text.set_antialiased(True)
+    assert text.get_antialiased() is True
+
+    # Test setting antialiased to False
+    text.set_antialiased(False)
+    assert text.get_antialiased() is False
+
+    # Test that None resets to rcParams default
+    text.set_antialiased(None)
+    assert text.get_antialiased() == mpl.rcParams['text.antialiased']
+
+    # Test that antialiased can be set at construction time
+    text_aa = Text(0, 0, 'test', antialiased=True)
+    assert text_aa.get_antialiased() is True
+
+    text_no_aa = Text(0, 0, 'test', antialiased=False)
+    assert text_no_aa.get_antialiased() is False
+
+
+def test_text_antialiased_update_from():
+    # Test that update_from copies antialiased property
+    text1 = Text(0, 0, 'test', antialiased=True)
+    text2 = Text(0, 0, 'test', antialiased=False)
+
+    text2.update_from(text1)
+    assert text2.get_antialiased() is True
+
+
+def test_annotation_antialiased():
+    # Test that Annotation inherits antialiased functionality from Text
+    fig, ax = plt.subplots()
+    ann = ax.annotate('test', xy=(0.5, 0.5), antialiased=False)
+    assert ann.get_antialiased() is False
+
+    ann.set_antialiased(True)
+    assert ann.get_antialiased() is True
