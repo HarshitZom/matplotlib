@@ -808,3 +808,41 @@ def test_default_capstyle():
 def test_default_joinstyle():
     patch = Patch()
     assert patch.get_joinstyle() == 'miter'
+
+
+@image_comparison(['patch_dash_offset'], remove_text=True, style='mpl20')
+def test_patch_dash_offset():
+    """Test that dash offset works correctly for patches.
+
+    This is a regression test for issue where patches ignored the dash offset
+    parameter in linestyle tuples (offset, (on, off)), resulting in all patches
+    with different offsets looking identical.
+    """
+    fig, ax = plt.subplots(figsize=(6, 6))
+
+    # Create two rectangles with the same dash pattern but different offsets
+    # They should NOT overlap if the offset is working correctly
+    rect1 = Rectangle((0.2, 0.2), 0.6, 0.6,
+                      edgecolor='red', facecolor='none',
+                      linewidth=5, linestyle=(0, (10, 10)))
+    rect2 = Rectangle((0.2, 0.2), 0.6, 0.6,
+                      edgecolor='blue', facecolor='none',
+                      linewidth=5, linestyle=(10, (10, 10)))
+
+    ax.add_patch(rect1)
+    ax.add_patch(rect2)
+
+    # Also test with Ellipse to ensure it works for other patch types
+    ellipse1 = Ellipse((0.5, 0.5), 0.3, 0.2,
+                       edgecolor='green', facecolor='none',
+                       linewidth=3, linestyle=(0, (8, 8)))
+    ellipse2 = Ellipse((0.5, 0.5), 0.3, 0.2,
+                       edgecolor='orange', facecolor='none',
+                       linewidth=3, linestyle=(8, (8, 8)))
+
+    ax.add_patch(ellipse1)
+    ax.add_patch(ellipse2)
+
+    ax.set_xlim(0, 1)
+    ax.set_ylim(0, 1)
+    ax.set_aspect('equal')
