@@ -651,8 +651,27 @@ class Colorbar:
             if not self.drawedges:
                 if len(self._y) >= self.n_rasterize:
                     self.solids.set_rasterized(True)
-        self.dividers.set_segments(
-            np.dstack([X, Y])[1:-1] if self.drawedges else [])
+        # Set up dividers (edges between colors).
+        # Exclude the outer edges of the colorbar, but include the edges
+        # at the boundary with any extensions.
+        if self.drawedges:
+            segments = np.dstack([X, Y])
+            # Determine which edges to exclude based on extensions
+            if not self._extend_lower() and not self._extend_upper():
+                # No extensions: exclude both outer edges
+                segments = segments[1:-1]
+            elif self._extend_lower() and not self._extend_upper():
+                # Lower extension only: keep first edge (at extension boundary),
+                # exclude last edge (outer edge)
+                segments = segments[:-1]
+            elif not self._extend_lower() and self._extend_upper():
+                # Upper extension only: exclude first edge (outer edge),
+                # keep last edge (at extension boundary)
+                segments = segments[1:]
+            # else: both extensions, keep all edges
+        else:
+            segments = []
+        self.dividers.set_segments(segments)
 
     def _add_solids_patches(self, X, Y, C, mappable):
         hatches = mappable.hatches * len(C)  # Have enough hatches.

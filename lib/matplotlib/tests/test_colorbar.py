@@ -1037,3 +1037,34 @@ def test_title_text_loc():
     # colorbar axes, including its extend triangles....
     assert (cb.ax.title.get_window_extent(fig.canvas.get_renderer()).ymax >
             cb.ax.spines['outline'].get_window_extent().ymax)
+
+
+@image_comparison(['colorbar_drawedges_extend.png'],
+                  remove_text=True, style='mpl20')
+def test_colorbar_drawedges_extend():
+    """
+    Test that colorbar drawedges draws edges at extension boundaries.
+
+    This is a regression test for a bug where edges were not drawn at the
+    boundaries between the main colorbar and extension triangles when
+    drawedges=True and extend='min'/'max'/'both'.
+    """
+    from matplotlib.colors import from_levels_and_colors
+
+    fig, axes = plt.subplots(4, 1, figsize=(6, 8))
+
+    # Use a simple colormap
+    cmap = cm.get_cmap("viridis")
+    bounds = np.arange(10)
+    nb_colors = len(bounds) + 1
+    colors = cmap(np.linspace(0, 1, nb_colors))
+
+    extends = ['neither', 'min', 'max', 'both']
+
+    for ax, extend in zip(axes, extends):
+        my_cmap, my_norm = from_levels_and_colors(bounds, colors, extend=extend)
+        Colorbar(ax, cmap=my_cmap, norm=my_norm,
+                 orientation='horizontal', drawedges=True)
+        ax.set_title(f"extend='{extend}'", loc='left', fontsize=10)
+
+    plt.tight_layout()
