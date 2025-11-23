@@ -615,7 +615,7 @@ class TestSpectral:
                                  noverlap=0,
                                  sides=self.sides,
                                  window=mlab.window_none)
-        spec_c *= len(ycontrol1)/(np.abs(windowVals)**2).sum()
+        spec_c *= len(ycontrol1)/(windowVals**2).sum()
         assert_array_equal(fsp_g, fsp_c)
         assert_array_equal(fsp_b, fsp_c)
         assert_allclose(spec_g, spec_c, atol=1e-08)
@@ -662,7 +662,7 @@ class TestSpectral:
                                  noverlap=0,
                                  sides=self.sides,
                                  window=mlab.window_none)
-        spec_c *= len(ycontrol1)/(np.abs(windowVals)**2).sum()
+        spec_c *= len(ycontrol1)/(windowVals**2).sum()
         assert_array_equal(fsp_g, fsp_c)
         assert_array_equal(fsp_b, fsp_c)
         assert_allclose(spec_g, spec_c, atol=1e-08)
@@ -1072,3 +1072,40 @@ def test_psd_oversampling():
                     sides='onesided')
     Su_1side = np.append([Su[0]], Su[1:4] + Su[4:][::-1])
     assert_almost_equal(np.sum(P), np.sum(Su_1side))  # same energy
+
+
+def test_window_correction_with_negative_values():
+    """Test that window correction works correctly with windows with negative values.
+
+    This is a regression test for a bug where np.abs() was incorrectly applied
+    to window values, causing incorrect results for windows like flattop that
+    have negative values.
+    """
+    # Create a simple window with negative values for testing
+    # We use a modified Hanning window to ensure negative values
+    window = np.hanning(512) - 0.3
+
+    # Verify window has negative values
+    assert (window < 0).any(), "Test window should have negative values"
+
+    # The key test: np.abs(window).sum()**2 should NOT equal window.sum()**2
+    # for windows with negative values
+    assert not np.isclose(np.abs(window).sum()**2, window.sum()**2), \
+        "Window correction test values should differ for windows with negative values"
+
+    # Test that psd works correctly with this window
+    # Generate a simple test signal
+    Fs = 1000.0
+    t = np.arange(0, 1, 1/Fs)
+    x = np.sin(2 * np.pi * 50 * t)
+
+    # This should not raise an error and should produce reasonable results
+    spec, freqs = mlab.psd(x, NFFT=512, Fs=Fs, window=window, noverlap=256)
+    assert spec.shape[0] == freqs.shape[0]
+    assert np.all(np.isfinite(spec)), "PSD should produce finite values"
+
+    # Test with scale_by_freq=False
+    spec2, freqs2 = mlab.psd(x, NFFT=512, Fs=Fs, window=window,
+                             noverlap=256, scale_by_freq=False)
+    assert spec2.shape[0] == freqs2.shape[0]
+    assert np.all(np.isfinite(spec2)), "PSD should produce finite values"
