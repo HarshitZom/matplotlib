@@ -2107,7 +2107,15 @@ class SpanSelector(_SelectorWidget):
 
         if self._interactive:
             self._edge_order = ['min', 'max']
+            # Save the current axes limits before creating handles, as they
+            # may trigger autoscaling when created at position (0, 0).
+            xlim = ax.get_xlim()
+            ylim = ax.get_ylim()
             self._setup_edge_handle(props)
+            # Restore the axes limits to prevent the handle lines from
+            # expanding the limits to include 0.
+            ax.set_xlim(xlim, auto=None)
+            ax.set_ylim(ylim, auto=None)
 
         self._active_handle = None
 

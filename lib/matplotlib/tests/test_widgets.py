@@ -280,6 +280,46 @@ def test_span_selector_direction():
         tool.direction = 'invalid_string'
 
 
+def test_span_selector_interactive_preserves_limits():
+    """Test that interactive SpanSelector doesn't expand axes limits."""
+    # Test horizontal SpanSelector
+    fig, ax = plt.subplots()
+    ax.plot([10, 20], [10, 20])
+    xlim_before = ax.get_xlim()
+    ylim_before = ax.get_ylim()
+
+    def onselect(vmin, vmax):
+        pass
+
+    widgets.SpanSelector(ax, onselect, 'horizontal', interactive=True)
+
+    xlim_after = ax.get_xlim()
+    ylim_after = ax.get_ylim()
+
+    # Check that xlim didn't expand to include 0
+    assert xlim_after[0] >= xlim_before[0] or xlim_before[0] < 0, \
+        "xlim was incorrectly expanded to include 0"
+
+    plt.close()
+
+    # Test vertical SpanSelector
+    fig, ax = plt.subplots()
+    ax.plot([10, 20], [10, 20])
+    xlim_before = ax.get_xlim()
+    ylim_before = ax.get_ylim()
+
+    widgets.SpanSelector(ax, onselect, 'vertical', interactive=True)
+
+    xlim_after = ax.get_xlim()
+    ylim_after = ax.get_ylim()
+
+    # Check that ylim didn't expand to include 0
+    assert ylim_after[0] >= ylim_before[0] or ylim_before[0] < 0, \
+        "ylim was incorrectly expanded to include 0"
+
+    plt.close()
+
+
 def test_tool_line_handle():
     ax = get_ax()
 
