@@ -727,9 +727,9 @@ class Colormap:
                 xa = xa.astype(int)
         # Set the over-range indices before the under-range;
         # otherwise the under-range values get converted to over-range.
-        xa[xa > self.N - 1] = self._i_over
-        xa[xa < 0] = self._i_under
-        xa[mask_bad] = self._i_bad
+        xa[xa > self.N - 1] = np.asarray(self._i_over, dtype=xa.dtype)
+        xa[xa < 0] = np.asarray(self._i_under, dtype=xa.dtype)
+        xa[mask_bad] = np.asarray(self._i_bad, dtype=xa.dtype)
 
         lut = self._lut
         if bytes:

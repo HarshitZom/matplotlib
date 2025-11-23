@@ -1585,3 +1585,24 @@ def test_cm_set_cmap_error():
     bad_cmap = 'AardvarksAreAwkward'
     with pytest.raises(ValueError, match=bad_cmap):
         sm.set_cmap(bad_cmap)
+
+
+def test_colormap_with_uint8_input():
+    """
+    Test that colormaps handle uint8 input without NumPy deprecation warnings.
+
+    Regression test for NumPy 1.24+ deprecation warnings when assigning
+    out-of-bound special indices (_i_over, _i_under, _i_bad) to uint8 arrays.
+    """
+    # Test with empty uint8 array
+    result = plt.get_cmap()(np.empty((0, ), dtype=np.uint8))
+    assert result.shape == (0, 4)
+
+    # Test with various uint8 values
+    result = plt.get_cmap()(np.array([0, 127, 255], dtype=np.uint8))
+    assert result.shape == (3, 4)
+
+    # Test with masked array (triggers _i_bad assignment)
+    masked_data = np.ma.array([0, 127, 255], mask=[False, True, False], dtype=np.uint8)
+    result = plt.get_cmap()(masked_data)
+    assert result.shape == (3, 4)
