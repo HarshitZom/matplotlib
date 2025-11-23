@@ -1449,6 +1449,79 @@ def test_subfigure_pdf():
     fig.savefig(buffer, format='pdf')
 
 
+def test_subfigure_wspace_hspace():
+    """Test that wspace and hspace work correctly in subfigures."""
+    # Test with no spacing
+    fig1 = plt.figure(figsize=(10, 10))
+    sfs1 = fig1.subfigures(2, 2, wspace=0, hspace=0)
+
+    # Check that subfigures fill the entire space with no gaps
+    # For a 2x2 grid with no spacing, each subfigure should be 0.5 wide and 0.5 tall
+    for i, sf in enumerate(sfs1.flat):
+        bbox = sf.bbox_relative
+        assert np.isclose(bbox.width, 0.5), \
+            f"Subfig {i} width should be 0.5 with wspace=0, got {bbox.width}"
+        assert np.isclose(bbox.height, 0.5), \
+            f"Subfig {i} height should be 0.5 with hspace=0, got {bbox.height}"
+
+    # Check positions for wspace=0, hspace=0
+    # Top-left (row 0, col 0)
+    bbox = sfs1[0, 0].bbox_relative
+    assert np.isclose(bbox.x0, 0.0) and np.isclose(bbox.y0, 0.5), \
+        f"Subfig (0,0) position incorrect: ({bbox.x0}, {bbox.y0})"
+    # Top-right (row 0, col 1)
+    bbox = sfs1[0, 1].bbox_relative
+    assert np.isclose(bbox.x0, 0.5) and np.isclose(bbox.y0, 0.5), \
+        f"Subfig (0,1) position incorrect: ({bbox.x0}, {bbox.y0})"
+    # Bottom-left (row 1, col 0)
+    bbox = sfs1[1, 0].bbox_relative
+    assert np.isclose(bbox.x0, 0.0) and np.isclose(bbox.y0, 0.0), \
+        f"Subfig (1,0) position incorrect: ({bbox.x0}, {bbox.y0})"
+    # Bottom-right (row 1, col 1)
+    bbox = sfs1[1, 1].bbox_relative
+    assert np.isclose(bbox.x0, 0.5) and np.isclose(bbox.y0, 0.0), \
+        f"Subfig (1,1) position incorrect: ({bbox.x0}, {bbox.y0})"
+
+    plt.close(fig1)
+
+    # Test with spacing
+    fig2 = plt.figure(figsize=(10, 10))
+    sfs2 = fig2.subfigures(2, 2, wspace=0.5, hspace=0.5)
+
+    # With wspace=0.5 and hspace=0.5:
+    # - Total cols: 2 + 0.5*(2-1) = 2.5 units
+    # - Each col width unit: 1.0/2.5 = 0.4
+    # - Spacing: 0.5 * 0.4 = 0.2
+    # - Each subfig: 0.4 wide, 0.4 tall
+
+    for i, sf in enumerate(sfs2.flat):
+        bbox = sf.bbox_relative
+        assert np.isclose(bbox.width, 0.4), \
+            f"Subfig {i} width should be 0.4 with wspace=0.5, got {bbox.width}"
+        assert np.isclose(bbox.height, 0.4), \
+            f"Subfig {i} height should be 0.4 with hspace=0.5, got {bbox.height}"
+
+    # Check positions with spacing
+    # Top-left (row 0, col 0): x0=0.0, y0=0.6 (1.0 - 0.4)
+    bbox = sfs2[0, 0].bbox_relative
+    assert np.isclose(bbox.x0, 0.0) and np.isclose(bbox.y0, 0.6), \
+        f"Subfig (0,0) position incorrect with spacing: ({bbox.x0}, {bbox.y0})"
+    # Top-right (row 0, col 1): x0=0.6 (0.4 + 0.2 spacing), y0=0.6
+    bbox = sfs2[0, 1].bbox_relative
+    assert np.isclose(bbox.x0, 0.6) and np.isclose(bbox.y0, 0.6), \
+        f"Subfig (0,1) position incorrect with spacing: ({bbox.x0}, {bbox.y0})"
+    # Bottom-left (row 1, col 0): x0=0.0, y0=0.0
+    bbox = sfs2[1, 0].bbox_relative
+    assert np.isclose(bbox.x0, 0.0) and np.isclose(bbox.y0, 0.0), \
+        f"Subfig (1,0) position incorrect with spacing: ({bbox.x0}, {bbox.y0})"
+    # Bottom-right (row 1, col 1): x0=0.6, y0=0.0
+    bbox = sfs2[1, 1].bbox_relative
+    assert np.isclose(bbox.x0, 0.6) and np.isclose(bbox.y0, 0.0), \
+        f"Subfig (1,1) position incorrect with spacing: ({bbox.x0}, {bbox.y0})"
+
+    plt.close(fig2)
+
+
 def test_add_subplot_kwargs():
     # fig.add_subplot() always creates new axes, even if axes kwargs differ.
     fig = plt.figure()

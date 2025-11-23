@@ -2276,10 +2276,58 @@ class SubFigure(FigureBase):
         gs = self._subplotspec.get_gridspec()
         wr = np.asarray(gs.get_width_ratios())
         hr = np.asarray(gs.get_height_ratios())
-        dx = wr[self._subplotspec.colspan].sum() / wr.sum()
-        dy = hr[self._subplotspec.rowspan].sum() / hr.sum()
-        x0 = wr[:self._subplotspec.colspan.start].sum() / wr.sum()
-        y0 = 1 - hr[:self._subplotspec.rowspan.stop].sum() / hr.sum()
+        ncols, nrows = gs.ncols, gs.nrows
+
+        # Get wspace and hspace from the gridspec if they are set
+        # Use 0 as default spacing for subfigures since they fill parent's space
+        wspace = gs.wspace if hasattr(gs, 'wspace') and gs.wspace is not None else 0
+        hspace = gs.hspace if hasattr(gs, 'hspace') and gs.hspace is not None else 0
+
+        # Calculate cell sizes accounting for spacing
+        # The logic mirrors GridSpec.get_grid_positions()
+        # Total width = sum of all column widths + spacing between columns
+        # Each cell width = total_width / (ncols + wspace*(ncols-1))
+        # Spacing width = wspace * cell_width
+
+        col_width_unit = 1.0 / (ncols + wspace * (ncols - 1))
+        row_height_unit = 1.0 / (nrows + hspace * (nrows - 1))
+
+        # Normalize column widths and row heights
+        col_widths = wr * (col_width_unit * ncols / wr.sum())
+        row_heights = hr * (row_height_unit * nrows / hr.sum())
+
+        # Calculate spacing
+        col_spacing = wspace * col_width_unit
+        row_spacing = hspace * row_height_unit
+
+        # Calculate x position and width
+        # x0 = sum of (widths + spacings) before this column
+        x0 = 0.0
+        for i in range(self._subplotspec.colspan.start):
+            x0 += col_widths[i]
+            # Add spacing after this column (before next column)
+            x0 += col_spacing
+
+        # Width = sum of widths for spanned columns + spacings between them
+        dx = sum(col_widths[self._subplotspec.colspan])
+        if len(self._subplotspec.colspan) > 1:
+            dx += col_spacing * (len(self._subplotspec.colspan) - 1)
+
+        # Calculate y position and height
+        # y is measured from bottom, so we need to calculate from the top
+        y1 = 1.0  # Start from top
+        for i in range(self._subplotspec.rowspan.start):
+            y1 -= row_heights[i]
+            # Add spacing after this row (before next row)
+            y1 -= row_spacing
+
+        # Height = sum of heights for spanned rows + spacings between them
+        dy = sum(row_heights[self._subplotspec.rowspan])
+        if len(self._subplotspec.rowspan) > 1:
+            dy += row_spacing * (len(self._subplotspec.rowspan) - 1)
+
+        y0 = y1 - dy
+
         if self.bbox_relative is None:
             self.bbox_relative = Bbox.from_bounds(x0, y0, dx, dy)
         else:
