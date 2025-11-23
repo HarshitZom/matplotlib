@@ -112,6 +112,22 @@ class TestStrCategoryConverter:
             actual = self.cc.convert(data, self.unit, self.ax)
         np.testing.assert_allclose(actual, np.array([1., 2., 3.]))
 
+    def test_convert_empty_array(self):
+        # Regression test for #22107: empty arrays should not trigger
+        # deprecation warning
+        data = np.array([], dtype=float)
+        # Should not raise a deprecation warning
+        actual = self.cc.convert(data, self.unit, self.ax)
+        assert len(actual) == 0
+
+    def test_convert_empty_list(self):
+        # Regression test for #22107: empty lists should not trigger
+        # deprecation warning
+        data = []
+        # Should not raise a deprecation warning
+        actual = self.cc.convert(data, self.unit, self.ax)
+        assert len(actual) == 0
+
     @pytest.mark.parametrize("fvals", fvalues, ids=fids)
     def test_convert_fail(self, fvals):
         with pytest.raises(TypeError):
@@ -312,3 +328,14 @@ def test_hist():
     n, bins, patches = ax.hist(['a', 'b', 'a', 'c', 'ff'])
     assert n.shape == (10,)
     np.testing.assert_allclose(n, [2., 0., 0., 1., 0., 0., 1., 0., 0., 1.])
+
+
+def test_empty_data_with_category_units():
+    # Regression test for issue #22107
+    # Plotting empty data on an axis with category units should not
+    # trigger a deprecation warning
+    fig, ax = plt.subplots()
+    ax.xaxis.update_units(["a", "b"])
+    # Should not raise a deprecation warning
+    ax.plot([], [])
+    plt.close(fig)
