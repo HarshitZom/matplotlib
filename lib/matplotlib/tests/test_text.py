@@ -988,3 +988,32 @@ def test_text_math_antialiased_off_default_vs_manual(fig_test, fig_ref):
 
     mpl.rcParams['text.antialiased'] = False
     fig_ref.text(0.5, 0.5, r"OutsideMath $I\'m \sqrt{2}$")
+
+
+def test_annotate_array_copy():
+    """Test that annotate makes a copy of array arguments."""
+    fig, ax = plt.subplots()
+    ax.set_xlim(-5, 5)
+    ax.set_ylim(-3, 3)
+
+    # Test xy parameter
+    xy_arr = np.array((-4, 1))
+    xytext_arr = np.array((-1, 1))
+    annot = ax.annotate(s='', xy=xy_arr, xytext=xytext_arr,
+                        arrowprops=dict(arrowstyle='<->'))
+
+    # Store the original values
+    original_xy = xy_arr.copy()
+    original_xytext = xytext_arr.copy()
+
+    # Modify the arrays
+    xy_arr[1] = 3
+    xytext_arr[0] = 2
+
+    # Check that the annotation's xy and xytext were not affected
+    assert np.array_equal(annot.xy, original_xy), \
+        f"xy was modified: expected {original_xy}, got {annot.xy}"
+    assert np.array_equal(annot.xyann, original_xytext), \
+        f"xytext was modified: expected {original_xytext}, got {annot.xyann}"
+
+    plt.close(fig)

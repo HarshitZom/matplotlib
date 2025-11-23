@@ -1456,7 +1456,8 @@ class _AnnotationBase:
                  xycoords='data',
                  annotation_clip=None):
 
-        self.xy = xy
+        # Convert xy to tuple to avoid keeping a reference to mutable arrays
+        self.xy = tuple(xy)
         self.xycoords = xycoords
         self.set_annotation_clip(annotation_clip)
 
@@ -1830,6 +1831,9 @@ or callable, default: value of *xycoords*
         # cleanup xytext defaults
         if xytext is None:
             xytext = self.xy
+        else:
+            # Convert xytext to tuple to avoid keeping a reference to mutable arrays
+            xytext = tuple(xytext)
         x, y = xytext
 
         self.arrowprops = arrowprops
