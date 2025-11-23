@@ -846,6 +846,35 @@ class Grouper:
         siblings = self._mapping.get(weakref.ref(a), [weakref.ref(a)])
         return [x() for x in siblings]
 
+    def __getstate__(self):
+        """
+        Prepare the Grouper for pickling by converting weak references
+        to strong references.
+        """
+        # Clean up dead references before pickling
+        self.clean()
+        # Convert the weak reference mapping to strong references for pickling
+        # Store as a list of groups where each group is a list of objects
+        return {'groups': list(self)}
+
+    def __setstate__(self, state):
+        """
+        Restore the Grouper from pickled state by converting strong references
+        back to weak references.
+        """
+        # Reconstruct the _mapping from the list of groups
+        self._mapping = {}
+        for group in state['groups']:
+            # Filter out any None values (objects that were deleted)
+            group = [item for item in group if item is not None]
+            if not group:
+                continue
+            # Create weak references for all items in the group
+            weakrefs = [weakref.ref(item) for item in group]
+            # All items in the group should point to the same list
+            for ref in weakrefs:
+                self._mapping[ref] = weakrefs
+
 
 class GrouperView:
     """Immutable view over a `.Grouper`."""

@@ -597,6 +597,50 @@ def test_grouper_private():
         assert mapping[ref(o)] is base_set
 
 
+def test_grouper_pickle():
+    """Test that Grouper can be pickled and unpickled correctly."""
+    import pickle
+
+    # Create a container that holds objects (similar to Figure holding Axes)
+    class Container:
+        def __init__(self):
+            self.items = []
+            self.grouper = cbook.Grouper()
+
+    class Item:
+        def __init__(self, value):
+            self.value = value
+
+    # Create container and items
+    container = Container()
+    a = Item('a')
+    b = Item('b')
+    c = Item('c')
+    d = Item('d')
+    container.items = [a, b, c, d]
+
+    # Join items in groups
+    container.grouper.join(a, b, c)
+    container.grouper.join(d)  # d is in its own group
+
+    # Verify structure before pickling
+    assert container.grouper.joined(a, b)
+    assert container.grouper.joined(b, c)
+    assert not container.grouper.joined(a, d)
+
+    # Pickle and unpickle the container
+    pickled = pickle.dumps(container)
+    container2 = pickle.loads(pickled)
+
+    # Get the new items
+    a2, b2, c2, d2 = container2.items
+
+    # Verify structure is preserved after unpickling
+    assert container2.grouper.joined(a2, b2), "a and b should be joined after unpickling"
+    assert container2.grouper.joined(b2, c2), "b and c should be joined after unpickling"
+    assert not container2.grouper.joined(a2, d2), "a and d should not be joined after unpickling"
+
+
 def test_flatiter():
     x = np.arange(5)
     it = x.flat

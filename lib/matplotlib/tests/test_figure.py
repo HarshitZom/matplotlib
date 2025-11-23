@@ -1542,6 +1542,41 @@ def test_unpickle_with_device_pixel_ratio():
     assert fig2.dpi == 42
 
 
+def test_pickle_figure_with_aligned_labels():
+    """Test that figures with aligned labels can be pickled."""
+    # Create a figure with subplots
+    fig = Figure()
+    ax1 = fig.add_subplot(211)
+    ax2 = fig.add_subplot(212)
+
+    # Add some data and labels
+    time = [0, 1, 2, 3, 4]
+    speed = [40000, 4300, 4500, 4700, 4800]
+    acc = [10, 11, 12, 13, 14]
+    ax1.plot(time, speed)
+    ax1.set_ylabel('speed')
+    ax2.plot(time, acc)
+    ax2.set_ylabel('acc')
+
+    # Call align_labels which uses Grouper internally
+    fig.align_labels()
+
+    # This should not raise an error
+    pickled = pickle.dumps(fig)
+
+    # Unpickle and verify the structure is preserved
+    fig2 = pickle.loads(pickled)
+
+    # Verify that the axes are still present
+    assert len(fig2.axes) == 2
+
+    # Verify that the alignment groups are preserved
+    # The axes should still be in the alignment groups
+    ax1_new, ax2_new = fig2.axes
+    assert ax1_new in fig2._align_label_groups['y']
+    assert ax2_new in fig2._align_label_groups['y']
+
+
 def test_gridspec_no_mutate_input():
     gs = {'left': .1}
     gs_orig = dict(gs)
