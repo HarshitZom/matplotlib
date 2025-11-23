@@ -2086,6 +2086,66 @@ def test_hist_unequal_bins_density():
     assert_allclose(mpl_heights, np_heights)
 
 
+def test_hist_step_density_autoscale():
+    # Test that histtype='step' with density=True properly autoscales y-axis
+    # to include all histogram peaks, regardless of data scaling.
+    # Addresses bug where y-axis limits were not properly adjusted.
+    np.random.seed(19680801)
+
+    # Test with different scales to ensure autoscaling works correctly
+    for scale in [1.0, 1.2, 1.5, 2.0]:
+        fig, (ax_bar, ax_step) = plt.subplots(1, 2)
+
+        # Generate test data
+        data = np.random.randn(10000) * scale
+
+        # Create histograms with both 'bar' and 'step' types
+        n_bar, bins_bar, _ = ax_bar.hist(data, bins=100, density=True,
+                                          histtype='bar')
+        n_step, bins_step, _ = ax_step.hist(data, bins=100, density=True,
+                                             histtype='step')
+
+        # The histogram values should be the same
+        assert_allclose(n_bar, n_step)
+
+        # Get the y-axis limits for both plots
+        ylim_bar = ax_bar.get_ylim()
+        ylim_step = ax_step.get_ylim()
+
+        # The maximum histogram value should be within the y-axis limits
+        max_density = np.max(n_bar)
+        assert ylim_bar[1] > max_density, \
+            f"Bar histogram y-limit {ylim_bar[1]} should be > max density {max_density}"
+        assert ylim_step[1] > max_density, \
+            f"Step histogram y-limit {ylim_step[1]} should be > max density {max_density}"
+
+        # For step histograms, the y-axis should autoscale to show the full plot
+        # We check that the upper limit is reasonable (not stuck at a default value)
+        # The upper limit should be at least as large as the maximum density value
+        assert ylim_step[1] >= max_density, \
+            f"Step histogram should autoscale to include max density {max_density}, got {ylim_step[1]}"
+
+        plt.close(fig)
+
+    # Test horizontal orientation as well
+    for scale in [1.0, 1.5]:
+        fig, ax = plt.subplots()
+        data = np.random.randn(10000) * scale
+
+        n, bins, _ = ax.hist(data, bins=100, density=True,
+                             histtype='step', orientation='horizontal')
+
+        # Get the x-axis limits (horizontal orientation)
+        xlim = ax.get_xlim()
+
+        # The maximum histogram value should be within the x-axis limits
+        max_density = np.max(n)
+        assert xlim[1] > max_density, \
+            f"Horizontal step histogram x-limit {xlim[1]} should be > max density {max_density}"
+
+        plt.close(fig)
+
+
 def test_hist_datetime_datasets():
     data = [[datetime.datetime(2017, 1, 1), datetime.datetime(2017, 1, 1)],
             [datetime.datetime(2017, 1, 1), datetime.datetime(2017, 1, 2)]]

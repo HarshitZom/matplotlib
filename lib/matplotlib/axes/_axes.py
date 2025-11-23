@@ -6890,6 +6890,19 @@ such objects
                     elif orientation == 'horizontal':
                         patch.sticky_edges.x.append(0)
 
+            # For histtype='step', ensure data limits include the histogram peaks.
+            # The patches may not properly communicate the full data extent to the
+            # autoscaling mechanism, so we explicitly update the data limits.
+            if not fill:  # Only for 'step', not 'stepfilled'
+                for m in tops:
+                    if orientation == 'vertical':
+                        # Update y-axis limits to include histogram peaks
+                        self.update_datalim([(bins[0], np.max(m))])
+                    else:  # horizontal
+                        # Update x-axis limits to include histogram peaks
+                        self.update_datalim([(np.max(m), bins[0])])
+                self._request_autoscale_view()
+
             # we return patches, so put it back in the expected order
             patches.reverse()
 
