@@ -609,3 +609,32 @@ def test_svg_font_string(font_str, include_generic):
 
         assert font_info == f"{size}px {font_str}"
     assert text_count == len(ax.texts)
+
+
+def test_annotationbbox_gid():
+    """Test that AnnotationBbox gid appears in output svg."""
+    from matplotlib.offsetbox import OffsetImage, AnnotationBbox
+
+    fig, ax = plt.subplots()
+
+    # Create a simple test image
+    arr_img = np.random.rand(10, 10)
+
+    imagebox = OffsetImage(arr_img, zoom=0.5)
+    imagebox.image.axes = ax
+
+    ab = AnnotationBbox(imagebox, (0.5, 0.5),
+                        xybox=(0.6, 0.6),
+                        xycoords='data',
+                        boxcoords="data",
+                        arrowprops=dict(arrowstyle="->"))
+
+    ab.set_gid('test_annotationbbox_gid')
+    ax.add_artist(ab)
+
+    with BytesIO() as fd:
+        fig.savefig(fd, format='svg')
+        buf = fd.getvalue().decode()
+
+    # Check that the gid is present in the SVG output
+    assert 'test_annotationbbox_gid' in buf
