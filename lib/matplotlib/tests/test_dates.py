@@ -325,7 +325,7 @@ def test_date_formatter_callable():
     (datetime.timedelta(weeks=52 * 200),
      [r'$\mathdefault{%d}$' % (year,) for year in range(1990, 2171, 20)]),
     (datetime.timedelta(days=30),
-     [r'Jan$\mathdefault{ %02d 1990}$' % (day,) for day in range(1, 32, 3)]),
+     [r'Jan$\mathdefault{\,%02d\,1990}$' % (day,) for day in range(1, 32, 3)]),
     (datetime.timedelta(hours=20),
      [r'$\mathdefault{%02d:00:00}$' % (hour,) for hour in range(0, 21, 2)]),
 ])
@@ -339,6 +339,28 @@ def test_date_formatter_usetex(delta, expected):
 
     formatter = mdates.AutoDateFormatter(locator, usetex=True)
     assert [formatter(loc) for loc in locator()] == expected
+
+
+def test_wrap_in_tex_preserves_spacing():
+    """
+    Test that _wrap_in_tex properly handles spaces in datetime labels.
+
+    Regression test for issue where spaces in datetime labels with usetex=True
+    were being ignored by LaTeX math mode, causing labels like "Jan 01" to
+    render as "Jan01" without proper spacing.
+    """
+    from matplotlib.dates import _wrap_in_tex
+
+    # Test cases with spaces that should be preserved
+    assert _wrap_in_tex("Jan 01 1990") == r'Jan$\mathdefault{\,01\,1990}$'
+    assert _wrap_in_tex("Feb 15") == r'Feb$\mathdefault{\,15}$'
+
+    # Test cases without spaces should be unchanged
+    assert _wrap_in_tex("2020") == r'$\mathdefault{2020}$'
+    assert _wrap_in_tex("00:00") == r'$\mathdefault{00:00}$'
+
+    # Test with dashes (no spaces)
+    assert _wrap_in_tex("Jan-01") == r'Jan$\mathdefault{{-}01}$'
 
 
 def test_drange():

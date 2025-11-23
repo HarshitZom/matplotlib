@@ -598,6 +598,20 @@ def _wrap_in_tex(text):
     # Braces ensure dashes are not spaced like binary operators.
     ret_text = '$\\mathdefault{'+ret_text.replace('-', '{-}')+'}$'
     ret_text = ret_text.replace('$\\mathdefault{}$', '')
+
+    # LaTeX's math mode ignores spaces, which causes poor spacing in
+    # datetime labels like "Jan 01" rendering as "Jan01". Replace spaces
+    # inside \mathdefault{...} with explicit LaTeX thin spaces (\,) to preserve
+    # spacing when usetex=True.
+    # Process each $\mathdefault{...}$ block separately
+    def replace_spaces_in_mathdefault(match):
+        content = match.group(1)
+        # Replace spaces with \, (thin space in math mode)
+        content = content.replace(' ', r'\,')
+        return r'$\mathdefault{' + content + r'}$'
+
+    ret_text = re.sub(r'\$\\mathdefault\{([^}]*)\}\$', replace_spaces_in_mathdefault, ret_text)
+
     return ret_text
 
 
