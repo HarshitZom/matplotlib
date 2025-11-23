@@ -237,3 +237,43 @@ def test_dynamic_norm():
 def test_vertexselector():
     line, = plt.plot([0, 1], picker=True)
     pickle.loads(pickle.dumps(VertexSelector(line)))
+
+
+def test_unpickle_with_device_pixel_ratio():
+    """
+    Test that unpickling a figure preserves DPI correctly when
+    device_pixel_ratio > 1 (e.g., on Retina/HiDPI displays).
+
+    This is a regression test for an issue where the DPI would double
+    on each pickle/unpickle cycle when device_pixel_ratio > 1.
+    """
+    # Create a figure with a specific DPI
+    fig = mfigure.Figure(dpi=100)
+
+    # Simulate a HiDPI display by setting device pixel ratio
+    # This is what happens on M1 Macs with Retina displays
+    canvas = fig.canvas
+    original_dpi = fig.dpi
+
+    # Simulate the canvas being on a HiDPI screen
+    # This sets _original_dpi and scales the figure's DPI
+    canvas._set_device_pixel_ratio(2.0)
+    dpi_after_ratio = fig.dpi
+
+    # Now pickle and unpickle multiple times
+    for i in range(3):
+        buf = BytesIO()
+        pickle.dump(fig, buf, pickle.HIGHEST_PROTOCOL)
+        buf.seek(0)
+        fig = pickle.load(buf)
+
+        # After unpickling, the DPI should remain stable
+        # It should equal the DPI after applying device_pixel_ratio
+        assert fig.dpi == dpi_after_ratio, \
+            f"Iteration {i}: DPI changed to {fig.dpi}, expected {dpi_after_ratio}"
+
+        # Also verify that _original_dpi is preserved correctly
+        assert hasattr(fig, '_original_dpi'), \
+            f"Iteration {i}: _original_dpi not preserved"
+        assert fig._original_dpi == original_dpi, \
+            f"Iteration {i}: _original_dpi is {fig._original_dpi}, expected {original_dpi}"

@@ -3044,7 +3044,11 @@ class Figure(FigureBase):
         self.__dict__ = state
 
         # re-initialise some of the unstored state information
+        # Preserve _original_dpi before creating canvas to prevent DPI doubling
+        # on HiDPI displays (e.g., Retina/M1 Macs) where device_pixel_ratio > 1
+        original_dpi = getattr(self, '_original_dpi', self.dpi)
         FigureCanvasBase(self)  # Set self.canvas.
+        self._original_dpi = original_dpi
 
         if restore_to_pylab:
             # lazy import to avoid circularity
