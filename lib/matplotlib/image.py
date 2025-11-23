@@ -533,8 +533,18 @@ class _ImageBase(martist.Artist, cm.ScalarMappable):
                 # that may have moved input values in/out of range
                 s_vmin, s_vmax = vrange
                 if isinstance(self.norm, mcolors.LogNorm):
-                    if s_vmin < 0:
-                        s_vmin = max(s_vmin, np.finfo(scaled_dtype).eps)
+                    # For LogNorm, both vmin and vmax must be positive and finite
+                    # to avoid errors in log transform
+                    if s_vmin <= 0:
+                        s_vmin = np.finfo(scaled_dtype).eps
+                    if not np.isfinite(s_vmax) or s_vmax <= 0:
+                        # If vrange arithmetic produced non-finite or non-positive values,
+                        # fall back to the original norm vmax
+                        s_vmax = self.norm.vmax
+                    # Ensure vmin < vmax
+                    if s_vmin >= s_vmax:
+                        s_vmin = np.finfo(scaled_dtype).eps
+                        s_vmax = self.norm.vmax
                 with cbook._setattr_cm(self.norm,
                                        vmin=s_vmin,
                                        vmax=s_vmax,
