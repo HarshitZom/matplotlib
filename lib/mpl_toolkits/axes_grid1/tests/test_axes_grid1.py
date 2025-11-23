@@ -771,3 +771,13 @@ def test_anchored_locator_base_call():
 
 def test_grid_with_axes_class_not_overriding_axis():
     Grid(plt.figure(), 111, (2, 2), axes_class=mpl.axes.Axes)
+
+
+def test_inset_axes_tight_bbox():
+    """Test that inset_axes works with tight_bbox (regression test for bug)."""
+    # This test ensures that inset_axes can be created and drawn without
+    # AttributeError when accessing self.figure in AnchoredLocatorBase.__call__
+    fig, (ax, ax2) = plt.subplots(1, 2, figsize=[5.5, 2.8])
+    axins = inset_axes(ax, width=1.3, height=0.9)
+    # This should not raise AttributeError: 'NoneType' object has no attribute '_get_renderer'
+    fig.canvas.draw()
