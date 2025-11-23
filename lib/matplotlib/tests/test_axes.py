@@ -1664,6 +1664,33 @@ def test_hist_density():
     ax.hist(data, density=True)
 
 
+def test_hist_density_range():
+    # Test that range parameter is respected when density=True
+    # Regression test for issue where range was ignored with density=True
+    np.random.seed(42)
+    fig, ax = plt.subplots()
+
+    # Test with string bins and range
+    _, bins, _ = ax.hist(np.random.rand(10), bins="auto",
+                         range=(0, 1), density=True)
+    assert bins[0] == 0.0
+    assert bins[-1] == 1.0
+
+    # Test with integer bins and range
+    fig, ax = plt.subplots()
+    _, bins, _ = ax.hist(np.random.rand(10), bins=5,
+                         range=(0, 1), density=True)
+    assert bins[0] == 0.0
+    assert bins[-1] == 1.0
+
+    # Compare with density=False to ensure consistent behavior
+    fig, ax = plt.subplots()
+    _, bins_no_density, _ = ax.hist(np.random.rand(10), bins=5,
+                                     range=(0, 1), density=False)
+    assert bins_no_density[0] == 0.0
+    assert bins_no_density[-1] == 1.0
+
+
 @image_comparison(baseline_images=['hist_step_log_bottom'],
                   remove_text=True, extensions=['png'])
 def test_hist_step_log_bottom():
