@@ -999,6 +999,76 @@ def test_hexbin_log_clim():
     assert h.get_clim() == (2, 100)
 
 
+def test_hexbin_mincnt():
+    # Test that mincnt parameter behaves consistently with and without C parameter
+    # See: https://github.com/matplotlib/matplotlib/issues/12863
+    np.random.seed(42)
+    X, Y = np.random.multivariate_normal(
+        [0.0, 0.0], [[1.0, 0.1], [0.1, 1.0]], size=250
+    ).T
+    Z = np.ones_like(X)
+
+    extent = [-3., 3., -3., 3.]
+    gridsize = (7, 7)
+
+    # Test without C parameter
+    fig1, ax1 = plt.subplots()
+    h1_no_mincnt = ax1.hexbin(X, Y, extent=extent, gridsize=gridsize)
+    offsets1_no_mincnt = h1_no_mincnt.get_offsets()
+
+    fig2, ax2 = plt.subplots()
+    h2_mincnt1 = ax2.hexbin(X, Y, mincnt=1, extent=extent, gridsize=gridsize)
+    offsets2_mincnt1 = h2_mincnt1.get_offsets()
+
+    # Test with C parameter
+    fig3, ax3 = plt.subplots()
+    h3_no_mincnt = ax3.hexbin(X, Y, C=Z, reduce_C_function=np.sum,
+                               extent=extent, gridsize=gridsize)
+    offsets3_no_mincnt = h3_no_mincnt.get_offsets()
+
+    fig4, ax4 = plt.subplots()
+    h4_mincnt1 = ax4.hexbin(X, Y, C=Z, reduce_C_function=np.sum,
+                             mincnt=1, extent=extent, gridsize=gridsize)
+    offsets4_mincnt1 = h4_mincnt1.get_offsets()
+
+    fig5, ax5 = plt.subplots()
+    h5_mincnt0 = ax5.hexbin(X, Y, C=Z, reduce_C_function=np.sum,
+                             mincnt=0, extent=extent, gridsize=gridsize)
+    offsets5_mincnt0 = h5_mincnt0.get_offsets()
+
+    # With C parameter and mincnt=1, should show same hexagons as without C parameter
+    # and mincnt=1 (i.e., hexagons with at least 1 point)
+    assert len(offsets2_mincnt1) == len(offsets4_mincnt1), (
+        f"Inconsistent behavior: with C parameter and mincnt=1, got "
+        f"{len(offsets4_mincnt1)} hexagons, but without C parameter and mincnt=1, "
+        f"got {len(offsets2_mincnt1)} hexagons"
+    )
+
+    # With C parameter and mincnt=0, should show same hexagons as with C parameter
+    # and mincnt=1 (since there are no empty hexagons with 0 points in our data)
+    # Actually, mincnt=0 with C should be equivalent to mincnt=1 since we need at
+    # least one value to apply reduce_C_function
+    # Let's verify that mincnt=1 with C gives us the same result as mincnt=1 without C
+    np.testing.assert_array_equal(
+        np.sort(offsets2_mincnt1.ravel()),
+        np.sort(offsets4_mincnt1.ravel())
+    )
+
+    # Test with mincnt=2 to ensure hexagons with exactly 1 point are excluded
+    fig6, ax6 = plt.subplots()
+    h6_mincnt2 = ax6.hexbin(X, Y, C=Z, reduce_C_function=np.sum,
+                             mincnt=2, extent=extent, gridsize=gridsize)
+    offsets6_mincnt2 = h6_mincnt2.get_offsets()
+
+    # mincnt=2 should show fewer or equal hexagons than mincnt=1
+    assert len(offsets6_mincnt2) <= len(offsets4_mincnt1), (
+        f"mincnt=2 should show fewer or equal hexagons than mincnt=1, "
+        f"but got {len(offsets6_mincnt2)} vs {len(offsets4_mincnt1)}"
+    )
+
+    plt.close('all')
+
+
 def test_inverted_limits():
     # Test gh:1553
     # Calling invert_xaxis prior to plotting should not disable autoscaling
