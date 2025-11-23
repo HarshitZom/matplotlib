@@ -6,9 +6,11 @@ https://stackoverflow.com/q/2225995/
 (https://stackoverflow.com/users/66549/doug)
 """
 
+import itertools
 import numpy as np
 
 from matplotlib import _api
+from matplotlib import colors as mcolors
 
 __all__ = ['stackplot']
 
@@ -69,8 +71,16 @@ def stackplot(axes, x, *args,
     y = np.row_stack(args)
 
     labels = iter(labels)
+
+    # Handle colors: resolve CN aliases and create an iterator
+    # without modifying the axes cycler
     if colors is not None:
-        axes.set_prop_cycle(color=colors)
+        # Resolve CN color aliases (e.g., 'C0', 'C1') to actual colors
+        resolved_colors = [mcolors.to_rgba(c) for c in colors]
+        color_cycle = itertools.cycle(resolved_colors)
+    else:
+        # Use axes cycler colors if no colors are provided
+        color_cycle = None
 
     # Assume data passed has not been 'stacked', so stack it here.
     # We'll need a float buffer for the upcoming calculations.
@@ -108,7 +118,10 @@ def stackplot(axes, x, *args,
         stack += first_line
 
     # Color between x = 0 and the first array.
-    color = axes._get_lines.get_next_color()
+    if color_cycle is not None:
+        color = next(color_cycle)
+    else:
+        color = axes._get_lines.get_next_color()
     coll = axes.fill_between(x, first_line, stack[0, :],
                              facecolor=color, label=next(labels, None),
                              **kwargs)
@@ -117,7 +130,10 @@ def stackplot(axes, x, *args,
 
     # Color between array i-1 and array i
     for i in range(len(y) - 1):
-        color = axes._get_lines.get_next_color()
+        if color_cycle is not None:
+            color = next(color_cycle)
+        else:
+            color = axes._get_lines.get_next_color()
         r.append(axes.fill_between(x, stack[i, :], stack[i + 1, :],
                                    facecolor=color, label=next(labels, None),
                                    **kwargs))

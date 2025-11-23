@@ -2892,6 +2892,85 @@ def test_stackplot_baseline():
     axs[1, 1].stackplot(range(100), d.T, baseline='weighted_wiggle')
 
 
+def test_stackplot_cn_colors():
+    """Test that stackplot accepts CN color aliases."""
+    fig, ax = plt.subplots()
+    my_data = np.array([[1, 1, 1], [1, 2, 3], [4, 3, 2]])
+
+    # This should not raise a ValueError
+    ax.stackplot([1, 2, 3], my_data, colors=['C0', 'C1', 'C2'])
+
+    # Verify the colors were applied correctly
+    collections = ax.collections
+    assert len(collections) == 3
+
+    # Get the expected colors from the prop cycle
+    prop_cycle = plt.rcParams['axes.prop_cycle']
+    colors_list = prop_cycle.by_key()['color']
+
+    # Check that each collection has the correct color
+    from matplotlib.colors import to_rgba
+    for i, coll in enumerate(collections):
+        expected_color = to_rgba(colors_list[i])
+        actual_color = coll.get_facecolor()[0]
+        np.testing.assert_array_almost_equal(actual_color, expected_color)
+
+
+def test_stackplot_does_not_modify_cycler():
+    """Test that stackplot does not permanently modify the axes cycler."""
+    fig, ax = plt.subplots()
+    my_data = np.array([[1, 1, 1], [1, 2, 3]])
+
+    # Get the initial color from the cycler
+    initial_color = ax._get_lines.get_next_color()
+
+    # Create a stackplot with custom colors
+    ax.stackplot([1, 2, 3], my_data, colors=['red', 'blue'])
+
+    # The next color from the cycler should be the one after initial_color,
+    # not affected by the stackplot colors
+    next_color = ax._get_lines.get_next_color()
+
+    # Get expected next color from a fresh axes
+    fig2, ax2 = plt.subplots()
+    ax2._get_lines.get_next_color()  # Skip the first (initial_color)
+    expected_color = ax2._get_lines.get_next_color()
+
+    assert next_color == expected_color
+
+
+def test_stackplot_color_cycle_interaction():
+    """Test that plot and stackplot can use consistent colors via CN aliases."""
+    fig, ax = plt.subplots()
+    my_data = np.array([[1, 1, 1], [1, 2, 3], [4, 3, 2]])
+
+    # Test the use case from the issue: mixing plot, Rectangle, and stackplot
+    from matplotlib.patches import Rectangle
+
+    # These should all work without errors
+    line = ax.plot([1, 3], [1, 3], color='C0')
+    rect = Rectangle(xy=(1.5, 1.5), width=0.5, height=0.5, facecolor='C1')
+    ax.add_patch(rect)
+    collections = ax.stackplot([1, 2, 3], my_data, colors=['C2', 'C3', 'C4'])
+
+    # Verify that colors are properly resolved
+    from matplotlib.colors import to_rgba
+    prop_cycle = plt.rcParams['axes.prop_cycle']
+    colors_list = prop_cycle.by_key()['color']
+
+    # Check line color
+    assert line[0].get_color() == to_rgba(colors_list[0])
+
+    # Check rectangle color
+    assert rect.get_facecolor() == to_rgba(colors_list[1])
+
+    # Check stackplot colors
+    for i, coll in enumerate(collections):
+        expected_color = to_rgba(colors_list[i + 2])
+        actual_color = coll.get_facecolor()[0]
+        np.testing.assert_array_almost_equal(actual_color, expected_color)
+
+
 def _bxp_test_helper(
         stats_kwargs={}, transform_stats=lambda s: s, bxp_kwargs={}):
     np.random.seed(937)
