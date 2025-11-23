@@ -948,6 +948,21 @@ default: %(va)s
         for ax in tuple(self.axes):  # Iterate over the copy.
             ax.clear()
             self.delaxes(ax)  # Remove ax from self._axstack.
+            ax.figure = None  # Unset the .figure attribute for the deparented axes
+
+        # Unset the .figure attribute for all deparented artists
+        for artist in self.artists:
+            artist.figure = None
+        for line in self.lines:
+            line.figure = None
+        for patch in self.patches:
+            patch.figure = None
+        for text in self.texts:
+            text.figure = None
+        for image in self.images:
+            image.figure = None
+        for legend in self.legends:
+            legend.figure = None
 
         self.artists = []
         self.lines = []
