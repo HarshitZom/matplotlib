@@ -2278,9 +2278,12 @@ def set_cmap(cmap: Colormap | str) -> None:
     matplotlib.cm.register_cmap
     matplotlib.cm.get_cmap
     """
+    # Store the name before converting to a Colormap object
+    cmap_name = cmap if isinstance(cmap, str) else None
     cmap = get_cmap(cmap)
 
-    rc('image', cmap=cmap.name)
+    # Use the registered name if a string was passed, otherwise use cmap.name
+    rc('image', cmap=cmap_name if cmap_name is not None else cmap.name)
     im = gci()
 
     if im is not None:

@@ -1649,3 +1649,108 @@ def test_cm_set_cmap_error():
     bad_cmap = 'AardvarksAreAwkward'
     with pytest.raises(ValueError, match=bad_cmap):
         sm.set_cmap(bad_cmap)
+
+
+def test_colormap_name_mismatch():
+    """
+    Test that colormaps registered with a different name than their internal
+    name work correctly with pyplot.set_cmap() and imshow().
+
+    This tests the fix for the issue where registering a colormap with one name
+    but having a different internal name would cause errors when creating new
+    images after calling plt.set_cmap().
+    """
+    # Create a colormap with one name
+    my_cmap_data = [[1.5e-03, 4.7e-04, 1.4e-02],
+                    [2.3e-03, 1.3e-03, 1.8e-02],
+                    [3.3e-03, 2.3e-03, 2.4e-02]]
+    my_cmap = mcolors.LinearSegmentedColormap.from_list('some_cmap_name',
+                                                          my_cmap_data)
+
+    # Register it with a different name
+    mpl.colormaps.register(my_cmap, name='my_cmap_name')
+
+    try:
+        # Verify the colormap is registered with the correct name
+        assert 'my_cmap_name' in mpl.colormaps
+
+        # Verify that the registered colormap has the correct internal name
+        registered_cmap = mpl.colormaps['my_cmap_name']
+        assert registered_cmap.name == 'my_cmap_name', \
+            f"Expected colormap name to be 'my_cmap_name', got '{registered_cmap.name}'"
+
+        # Set the colormap using pyplot
+        plt.set_cmap('my_cmap_name')
+
+        # Verify that rcParams has the correct colormap name
+        assert mpl.rcParams['image.cmap'] == 'my_cmap_name', \
+            f"Expected rcParams['image.cmap'] to be 'my_cmap_name', got '{mpl.rcParams['image.cmap']}'"
+
+        # This should work without error - it previously failed because
+        # plt.set_cmap stored cmap.name ('some_cmap_name') instead of the
+        # registered name ('my_cmap_name')
+        fig, ax = plt.subplots()
+        im = ax.imshow([[1, 1], [2, 2]])
+
+        # Verify the image is using the correct colormap
+        assert im.get_cmap().name == 'my_cmap_name'
+
+        plt.close(fig)
+
+    finally:
+        # Clean up - unregister the test colormap
+        mpl.colormaps.unregister('my_cmap_name')
+
+
+def test_colormap_register_updates_name():
+    """
+    Test that ColormapRegistry.register() updates the colormap's name
+    when a different name parameter is provided.
+    """
+    # Create a colormap with one name
+    original_name = 'original_colormap_name'
+    registered_name = 'registered_colormap_name'
+
+    cmap = mcolors.LinearSegmentedColormap.from_list(
+        original_name,
+        [[0, 0, 0], [1, 1, 1]]
+    )
+
+    # Register it with a different name
+    mpl.colormaps.register(cmap, name=registered_name)
+
+    try:
+        # The registered colormap should have the registered name, not the original
+        retrieved_cmap = mpl.colormaps[registered_name]
+        assert retrieved_cmap.name == registered_name, \
+            f"Expected colormap name to be '{registered_name}', got '{retrieved_cmap.name}'"
+
+        # The original colormap should be unchanged (because we copy it)
+        assert cmap.name == original_name, \
+            f"Expected original colormap name to remain '{original_name}', got '{cmap.name}'"
+
+    finally:
+        # Clean up
+        mpl.colormaps.unregister(registered_name)
+
+
+def test_set_cmap_with_colormap_object():
+    """
+    Test that plt.set_cmap() works correctly when passed a Colormap object
+    directly (not just a string name).
+    """
+    # Get a colormap object
+    cmap = mpl.colormaps['viridis']
+
+    # This should work and use cmap.name in rcParams
+    plt.set_cmap(cmap)
+
+    # Verify that rcParams has the correct colormap name
+    assert mpl.rcParams['image.cmap'] == 'viridis', \
+        f"Expected rcParams['image.cmap'] to be 'viridis', got '{mpl.rcParams['image.cmap']}'"
+
+    # Creating a new image should work
+    fig, ax = plt.subplots()
+    im = ax.imshow([[1, 1], [2, 2]])
+    assert im.get_cmap().name == 'viridis'
+    plt.close(fig)
