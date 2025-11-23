@@ -1192,6 +1192,21 @@ class _AxesBase(martist.Artist):
         xaxis_visible = self.xaxis.get_visible()
         yaxis_visible = self.yaxis.get_visible()
 
+        # Store tick label visibility for shared axes
+        # This is needed because clearing the axes resets tick parameters
+        # but we need to preserve tick label visibility for shared axes
+        # (specifically label1On and label2On which control tick label visibility)
+        if self._sharex is not None:
+            x_tick_label_state = {
+                'label1On': self.xaxis._major_tick_kw.get('label1On'),
+                'label2On': self.xaxis._major_tick_kw.get('label2On'),
+            }
+        if self._sharey is not None:
+            y_tick_label_state = {
+                'label1On': self.yaxis._major_tick_kw.get('label1On'),
+                'label2On': self.yaxis._major_tick_kw.get('label2On'),
+            }
+
         self.xaxis.clear()
         self.yaxis.clear()
 
@@ -1203,6 +1218,13 @@ class _AxesBase(martist.Artist):
 
         if self._sharex is not None:
             self.sharex(self._sharex)
+            # Restore tick label visibility
+            if x_tick_label_state['label1On'] is not None:
+                self.xaxis._major_tick_kw['label1On'] = x_tick_label_state['label1On']
+                self.xaxis._minor_tick_kw['label1On'] = x_tick_label_state['label1On']
+            if x_tick_label_state['label2On'] is not None:
+                self.xaxis._major_tick_kw['label2On'] = x_tick_label_state['label2On']
+                self.xaxis._minor_tick_kw['label2On'] = x_tick_label_state['label2On']
         else:
             self.xaxis._set_scale('linear')
             try:
@@ -1211,6 +1233,13 @@ class _AxesBase(martist.Artist):
                 pass
         if self._sharey is not None:
             self.sharey(self._sharey)
+            # Restore tick label visibility
+            if y_tick_label_state['label1On'] is not None:
+                self.yaxis._major_tick_kw['label1On'] = y_tick_label_state['label1On']
+                self.yaxis._minor_tick_kw['label1On'] = y_tick_label_state['label1On']
+            if y_tick_label_state['label2On'] is not None:
+                self.yaxis._major_tick_kw['label2On'] = y_tick_label_state['label2On']
+                self.yaxis._minor_tick_kw['label2On'] = y_tick_label_state['label2On']
         else:
             self.yaxis._set_scale('linear')
             try:

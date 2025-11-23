@@ -437,6 +437,87 @@ def test_inverted_cla():
     plt.close(fig)
 
 
+def test_cla_preserves_tick_label_visibility():
+    """
+    Test that clearing a shared axis preserves tick label visibility.
+
+    When axes are created with shared x or y axes, the tick labels on interior
+    axes are automatically hidden. After calling clear() on an axis, these
+    settings should be preserved.
+
+    Regression test for issue where ax.clear() would reset tick label visibility,
+    causing tick labels to appear on axes where they should be hidden.
+    """
+    # Test with sharex
+    fig, (ax1, ax2) = plt.subplots(2, 1, sharex=True)
+
+    # Initially, top subplot should not show x tick labels (label1On=bottom)
+    assert ax1.xaxis._major_tick_kw.get('label1On') is False
+    # Bottom subplot should show x tick labels
+    assert ax2.xaxis._major_tick_kw.get('label1On') is True
+
+    # Clear both subplots
+    ax1.clear()
+    ax2.clear()
+
+    # After clear, tick label visibility should be preserved
+    assert ax1.xaxis._major_tick_kw.get('label1On') is False
+    assert ax2.xaxis._major_tick_kw.get('label1On') is True
+
+    plt.close(fig)
+
+    # Test with sharey
+    fig, (ax1, ax2) = plt.subplots(1, 2, sharey=True)
+
+    # Initially, left subplot should show y tick labels (label1On=left)
+    assert ax1.yaxis._major_tick_kw.get('label1On') is True
+    # Right subplot should not show y tick labels
+    assert ax2.yaxis._major_tick_kw.get('label1On') is False
+
+    # Clear both subplots
+    ax1.clear()
+    ax2.clear()
+
+    # After clear, tick label visibility should be preserved
+    assert ax1.yaxis._major_tick_kw.get('label1On') is True
+    assert ax2.yaxis._major_tick_kw.get('label1On') is False
+
+    plt.close(fig)
+
+    # Test with both sharex and sharey (2x2 grid)
+    fig, axs = plt.subplots(2, 2, sharex=True, sharey=True)
+
+    # Check all four subplots before clear
+    # x labels: only bottom row should show
+    assert axs[0, 0].xaxis._major_tick_kw.get('label1On') is False
+    assert axs[0, 1].xaxis._major_tick_kw.get('label1On') is False
+    assert axs[1, 0].xaxis._major_tick_kw.get('label1On') is True
+    assert axs[1, 1].xaxis._major_tick_kw.get('label1On') is True
+
+    # y labels: only left column should show
+    assert axs[0, 0].yaxis._major_tick_kw.get('label1On') is True
+    assert axs[0, 1].yaxis._major_tick_kw.get('label1On') is False
+    assert axs[1, 0].yaxis._major_tick_kw.get('label1On') is True
+    assert axs[1, 1].yaxis._major_tick_kw.get('label1On') is False
+
+    # Clear all subplots
+    for ax in axs.flatten():
+        ax.clear()
+
+    # After clear, check that visibility is preserved
+    assert axs[0, 0].xaxis._major_tick_kw.get('label1On') is False
+    assert axs[0, 1].xaxis._major_tick_kw.get('label1On') is False
+    assert axs[1, 0].xaxis._major_tick_kw.get('label1On') is True
+    assert axs[1, 1].xaxis._major_tick_kw.get('label1On') is True
+
+    assert axs[0, 0].yaxis._major_tick_kw.get('label1On') is True
+    assert axs[0, 1].yaxis._major_tick_kw.get('label1On') is False
+    assert axs[1, 0].yaxis._major_tick_kw.get('label1On') is True
+    assert axs[1, 1].yaxis._major_tick_kw.get('label1On') is False
+
+    plt.close(fig)
+
+
 @check_figures_equal(extensions=["png"])
 def test_minorticks_on_rcParams_both(fig_test, fig_ref):
     with matplotlib.rc_context({"xtick.minor.visible": True,
