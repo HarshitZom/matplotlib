@@ -2379,7 +2379,9 @@ class LogLocator(Locator):
         if not np.isfinite(vmin) or not np.isfinite(vmax):
             return 1, 10  # initial range, no data plotted yet
 
-        if vmin > vmax:
+        # Preserve the order to support inverted axes
+        inverted = vmin > vmax
+        if inverted:
             vmin, vmax = vmax, vmin
         if vmax <= 0:
             cbook._warn_external(
@@ -2395,6 +2397,8 @@ class LogLocator(Locator):
         if vmin == vmax:
             vmin = _decade_less(vmin, self._base)
             vmax = _decade_greater(vmax, self._base)
+        if inverted:
+            vmin, vmax = vmax, vmin
         return vmin, vmax
 
 
@@ -2624,7 +2628,9 @@ class LogitLocator(Locator):
         if not np.isfinite(vmin) or not np.isfinite(vmax):
             return initial_range  # no data plotted yet
 
-        if vmin > vmax:
+        # Preserve the order to support inverted axes
+        inverted = vmin > vmax
+        if inverted:
             vmin, vmax = vmax, vmin
 
         # what to do if a window beyond ]0, 1[ is chosen
@@ -2645,8 +2651,11 @@ class LogitLocator(Locator):
         if vmax >= 1:
             vmax = 1 - minpos
         if vmin == vmax:
-            return 0.1 * vmin, 1 - 0.1 * vmin
+            vmin_new, vmax_new = 0.1 * vmin, 1 - 0.1 * vmin
+            return (vmax_new, vmin_new) if inverted else (vmin_new, vmax_new)
 
+        if inverted:
+            vmin, vmax = vmax, vmin
         return vmin, vmax
 
 

@@ -200,3 +200,53 @@ def test_function_scale():
     ax.plot(x, x)
     ax.set_xscale('function', functions=(forward, inverse))
     ax.set_xlim(1, 1000)
+
+
+def test_logscale_invert_via_limits():
+    """Test that log scale axes can be inverted using limits."""
+    fig, ax = plt.subplots()
+
+    # Test y-axis inversion with log scale
+    y = np.linspace(1, 100, 10)
+    x = np.linspace(1, 10, 10)
+    ax.plot(x, y)
+    ax.set_yscale('log')
+    ax.set_ylim(y.max(), y.min())
+
+    # Check that the limits are actually inverted
+    ylim = ax.get_ylim()
+    assert ylim[0] > ylim[1], f"Expected inverted limits but got {ylim}"
+
+    # Also test x-axis
+    fig, ax = plt.subplots()
+    ax.plot(y, x)
+    ax.set_xscale('log')
+    ax.set_xlim(y.max(), y.min())
+
+    xlim = ax.get_xlim()
+    assert xlim[0] > xlim[1], f"Expected inverted limits but got {xlim}"
+
+
+def test_logitscale_invert_via_limits():
+    """Test that logit scale axes can be inverted using limits."""
+    fig, ax = plt.subplots()
+
+    # Test y-axis inversion with logit scale
+    y = np.linspace(0.01, 0.99, 10)
+    x = np.linspace(1, 10, 10)
+    ax.plot(x, y)
+    ax.set_yscale('logit')
+    ax.set_ylim(y.max(), y.min())
+
+    # Check that the limits are actually inverted
+    ylim = ax.get_ylim()
+    assert ylim[0] > ylim[1], f"Expected inverted limits but got {ylim}"
+
+    # Also test x-axis
+    fig, ax = plt.subplots()
+    ax.plot(y, x)
+    ax.set_xscale('logit')
+    ax.set_xlim(y.max(), y.min())
+
+    xlim = ax.get_xlim()
+    assert xlim[0] > xlim[1], f"Expected inverted limits but got {xlim}"
