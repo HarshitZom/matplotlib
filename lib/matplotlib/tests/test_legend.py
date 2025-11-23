@@ -871,3 +871,15 @@ def test_handlerline2d():
     handles = [mlines.Line2D([0], [0], marker="v")]
     leg = ax.legend(handles, ["Aardvark"], numpoints=1)
     assert handles[0].get_marker() == leg.legendHandles[0].get_marker()
+
+
+def test_subfigure_legend():
+    # Test that legend works on SubFigure instances
+    fig = plt.figure()
+    subfig = fig.subfigures()
+    ax = subfig.subplots()
+    ax.plot([0, 1, 2], [0, 1, 2], label="test")
+    # This should not raise a TypeError
+    leg = subfig.legend()
+    assert leg.parent is subfig
+    assert not leg.isaxes
