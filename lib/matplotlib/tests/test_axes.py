@@ -8195,3 +8195,31 @@ def test_bar_leading_nan():
         for b in rest:
             assert np.isfinite(b.xy).all()
             assert np.isfinite(b.get_width())
+
+
+def test_bar_all_nan():
+    """Test that bar plots work with all-NaN data."""
+    fig, ax = plt.subplots()
+
+    # Test all-NaN x values
+    bars = ax.bar([np.nan], [1.0])
+    assert len(bars) == 1
+    bar = bars[0]
+    assert not np.isfinite(bar.get_x())
+    assert np.isfinite(bar.get_height())
+
+    # Test all-NaN x and height values (seaborn use case)
+    fig, ax = plt.subplots()
+    bars = ax.bar([np.nan], [np.nan])
+    assert len(bars) == 1
+    bar = bars[0]
+    assert not np.isfinite(bar.get_x())
+    assert not np.isfinite(bar.get_height())
+
+    # Test barh with all-NaN
+    fig, ax = plt.subplots()
+    bars = ax.barh([np.nan], [1.0])
+    assert len(bars) == 1
+    bar = bars[0]
+    assert not np.isfinite(bar.get_y())
+    assert np.isfinite(bar.get_width())

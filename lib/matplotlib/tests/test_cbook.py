@@ -897,6 +897,26 @@ def test_safe_first_element_with_none():
     assert actual is not None and actual == datetime_lst[1]
 
 
+def test_safe_first_finite_all_nan():
+    """Test that _safe_first_finite handles all-NaN data gracefully."""
+    import numpy as np
+    # Test with list of all NaN values
+    result = cbook._safe_first_finite([np.nan, np.nan, np.nan])
+    assert np.isnan(result)
+
+    # Test with numpy array of all NaN values
+    result = cbook._safe_first_finite(np.array([np.nan, np.nan]))
+    assert np.isnan(result)
+
+    # Test with single NaN value
+    result = cbook._safe_first_finite([np.nan])
+    assert np.isnan(result)
+
+    # Test with mixed None and NaN (should return first element which is None)
+    result = cbook._safe_first_finite([None, np.nan, None])
+    assert result is None
+
+
 @pytest.mark.parametrize('fmt, value, result', [
     ('%.2f m', 0.2, '0.20 m'),
     ('{:.2f} m', 0.2, '0.20 m'),

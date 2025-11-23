@@ -1746,7 +1746,16 @@ def _safe_first_finite(obj, *, skip_nonfinite=True):
         raise RuntimeError("matplotlib does not "
                            "support generators as input")
     else:
-        return next(val for val in obj if safe_isfinite(val))
+        # Look for the first finite value. If none is found, fall back to
+        # the first element (even if it's non-finite).
+        first_element = None
+        for i, val in enumerate(obj):
+            if i == 0:
+                first_element = val
+            if safe_isfinite(val):
+                return val
+        # No finite value found, return the first element (may be None or NaN)
+        return first_element
 
 
 def sanitize_sequence(data):
