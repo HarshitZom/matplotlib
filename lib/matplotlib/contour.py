@@ -1459,6 +1459,28 @@ class ContourSet(ContourLabeler, mcoll.Collection):
 
         return (conmin, segmin, imin, xmin, ymin, d2min)
 
+    def set_paths(self, paths):
+        """
+        Set the paths for this ContourSet.
+
+        Parameters
+        ----------
+        paths : list of `~matplotlib.path.Path`
+            The paths to set. The number of paths should match the number
+            of contour levels (or levels-1 for filled contours).
+
+        .. versionadded:: 3.8
+        """
+        if len(paths) != len(self._paths):
+            raise ValueError(
+                f"Number of paths ({len(paths)}) must match the number of "
+                f"contour levels ({len(self._paths)})"
+            )
+        self._paths = list(paths)
+        # Invalidate old-style split collections if they exist
+        if hasattr(self, "_old_style_split_collections"):
+            del self._old_style_split_collections
+
     def draw(self, renderer):
         paths = self._paths
         n_paths = len(paths)

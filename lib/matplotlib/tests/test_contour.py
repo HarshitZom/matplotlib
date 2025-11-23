@@ -823,3 +823,80 @@ def test_deprecated_apis():
         assert_array_equal(cs.tcolors, [c.get_edgecolor() for c in colls])
     with pytest.warns(mpl.MatplotlibDeprecationWarning, match="tlinewidths"):
         assert cs.tlinewidths == [c.get_linewidth() for c in colls]
+
+
+def test_set_paths():
+    """Test ContourSet.set_paths method."""
+    fig, ax = plt.subplots()
+    x = np.arange(10)
+    y = np.arange(9)
+    z = np.random.random((9, 10))
+
+    # Test with line contour
+    cs = ax.contour(x, y, z, levels=5)
+    original_paths = cs.get_paths()
+    num_paths = len(original_paths)
+
+    # Create transformed paths (shifted by 1 unit)
+    from matplotlib.path import Path
+    transformed_paths = []
+    for path in original_paths:
+        vertices = path.vertices.copy()
+        vertices[:, 0] += 1.0  # Shift x by 1
+        transformed_paths.append(Path(vertices, path.codes))
+
+    # Set the transformed paths
+    cs.set_paths(transformed_paths)
+
+    # Verify the paths were updated
+    new_paths = cs.get_paths()
+    assert len(new_paths) == num_paths
+    for orig, trans, new in zip(original_paths, transformed_paths, new_paths):
+        assert_array_almost_equal(new.vertices, trans.vertices)
+        assert_array_equal(new.codes, trans.codes)
+
+    # Test with filled contour
+    fig2, ax2 = plt.subplots()
+    cs_filled = ax2.contourf(x, y, z, levels=5)
+    original_filled_paths = cs_filled.get_paths()
+    num_filled_paths = len(original_filled_paths)
+
+    # Create transformed paths for filled contour
+    transformed_filled_paths = []
+    for path in original_filled_paths:
+        vertices = path.vertices.copy()
+        vertices[:, 1] += 0.5  # Shift y by 0.5
+        transformed_filled_paths.append(Path(vertices, path.codes))
+
+    # Set the transformed paths
+    cs_filled.set_paths(transformed_filled_paths)
+
+    # Verify the paths were updated
+    new_filled_paths = cs_filled.get_paths()
+    assert len(new_filled_paths) == num_filled_paths
+    for trans, new in zip(transformed_filled_paths, new_filled_paths):
+        assert_array_almost_equal(new.vertices, trans.vertices)
+
+
+def test_set_paths_wrong_length():
+    """Test that set_paths raises ValueError for wrong number of paths."""
+    fig, ax = plt.subplots()
+    x = np.arange(10)
+    y = np.arange(9)
+    z = np.random.random((9, 10))
+
+    cs = ax.contour(x, y, z, levels=5)
+    original_paths = cs.get_paths()
+
+    # Try to set fewer paths than expected
+    from matplotlib.path import Path
+    wrong_paths = [Path(np.array([[0, 0], [1, 1]]))] * (len(original_paths) - 1)
+
+    with pytest.raises(ValueError, match="Number of paths.*must match"):
+        cs.set_paths(wrong_paths)
+
+    # Try to set more paths than expected
+    wrong_paths = [Path(np.array([[0, 0], [1, 1]]))] * (len(original_paths) + 1)
+
+    with pytest.raises(ValueError, match="Number of paths.*must match"):
+        cs.set_paths(wrong_paths)
