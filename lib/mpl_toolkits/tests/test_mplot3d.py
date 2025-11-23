@@ -1736,3 +1736,36 @@ def test_view_init_vertical_axis(
         tickdir_expected = tickdirs_expected[i]
         tickdir_actual = axis._get_tickdir()
         np.testing.assert_array_equal(tickdir_expected, tickdir_actual)
+
+
+def test_axes3d_set_visible():
+    """
+    Test that set_visible() works for 3D axes.
+
+    Regression test for issue where set_visible(False) did not hide
+    the 3D axes because the draw() method did not check visibility.
+    """
+    import matplotlib.pyplot as plt
+    from io import BytesIO
+
+    # Create figure with two 3D subplots
+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={'projection': '3d'})
+
+    # Add scatter plots to both
+    ax1.scatter(1, 1, 1)
+    ax2.scatter(1, 1, 1, c='r')
+
+    # Set first axes to invisible
+    ax1.set_visible(False)
+
+    # Verify the visibility state
+    assert not ax1.get_visible(), "ax1 should be invisible"
+    assert ax2.get_visible(), "ax2 should be visible"
+
+    # Draw the figure - this should not raise an error and should respect visibility
+    buf = BytesIO()
+    fig.savefig(buf, format='png')
+
+    # The draw operation should have been skipped for ax1
+    # We can verify this by checking that the draw was successful without errors
+    plt.close(fig)

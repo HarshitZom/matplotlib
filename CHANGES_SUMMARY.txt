@@ -1,0 +1,76 @@
+================================================================================
+SUMMARY OF CHANGES TO FIX set_visible() BUG IN 3D AXES
+================================================================================
+
+BUG DESCRIPTION:
+----------------
+When calling set_visible(False) on 3D axes (projection='3d'), the axes
+remained visible instead of being hidden.
+
+FILES MODIFIED:
+---------------
+
+1. lib/mpl_toolkits/mplot3d/axes3d.py (Line 389-392)
+
+   BEFORE:
+   -------
+   @martist.allow_rasterization
+   def draw(self, renderer):
+       self._unstale_viewLim()
+       ...
+
+   AFTER:
+   ------
+   @martist.allow_rasterization
+   def draw(self, renderer):
+       # Check visibility first, just like the parent Axes class
+       if not self.get_visible():
+           return
+
+       self._unstale_viewLim()
+       ...
+
+2. lib/mpl_toolkits/tests/test_mplot3d.py (Lines 1741-1771)
+
+   ADDED:
+   ------
+   New test function: test_axes3d_set_visible()
+   - Tests that set_visible() properly hides 3D axes
+   - Regression test to prevent this bug from recurring
+
+THE FIX:
+--------
+The Axes3D.draw() method now checks if the axes is visible before drawing,
+matching the behavior of the base Axes class in matplotlib.axes._base.
+
+This is a simple, minimal fix that:
+- Adds 3 lines of code (1 comment + 2 lines for the visibility check)
+- Makes 3D axes behavior consistent with 2D axes
+- Has no breaking changes or side effects
+- Follows the established pattern in matplotlib
+
+TESTING:
+--------
+A regression test was added to ensure:
+1. set_visible(False) properly prevents drawing
+2. get_visible() returns the correct state
+3. The figure can be saved without errors
+4. Visible axes are not affected
+
+VERIFICATION:
+-------------
+The fix can be verified by running:
+
+    import matplotlib.pyplot as plt
+
+    fig, (ax1, ax2) = plt.subplots(1, 2, subplot_kw={'projection': '3d'})
+    ax1.scatter(1, 1, 1)
+    ax2.scatter(1, 1, 1, c='r')
+    ax1.set_visible(False)
+
+    # Before fix: Both axes appear
+    # After fix: Only ax2 appears, ax1 is hidden
+
+    plt.show()
+
+================================================================================

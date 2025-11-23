@@ -387,6 +387,10 @@ class Axes3D(Axes):
 
     @martist.allow_rasterization
     def draw(self, renderer):
+        # Check visibility first, just like the parent Axes class
+        if not self.get_visible():
+            return
+
         self._unstale_viewLim()
 
         # draw the background patch
