@@ -1123,7 +1123,13 @@ class ContourSet(cm.ScalarMappable, ContourLabeler):
         """
         if self.levels is None:
             if len(args) == 0:
-                levels_arg = 7  # Default, hard-wired.
+                # Auto-detect boolean arrays and use [0.5] as default level.
+                # For boolean arrays, the only sensible contour is at 0.5,
+                # which draws the boundary between False (0) and True (1) regions.
+                if getattr(self, '_input_z_is_bool', False):
+                    levels_arg = [0.5]
+                else:
+                    levels_arg = 7  # Default, hard-wired.
             else:
                 levels_arg = args[0]
         else:
@@ -1447,14 +1453,29 @@ class QuadContourSet(ContourSet):
             fn = 'contour'
         nargs = len(args)
         if nargs <= 2:
-            z = ma.asarray(args[0], dtype=np.float64)
+            z_input = args[0]
+            z = ma.asarray(z_input, dtype=np.float64)
             x, y = self._initialize_x_y(z)
             args = args[1:]
         elif nargs <= 4:
+            x, y, z_input = args[:3]
             x, y, z = self._check_xyz(args[:3], kwargs)
             args = args[3:]
         else:
             raise _api.nargs_error(fn, takes="from 1 to 4", given=nargs)
+
+        # Detect if input is a boolean array (before conversion to float64).
+        # Check the original input to see if it was boolean dtype.
+        # We check both plain arrays and masked arrays.
+        if hasattr(z_input, 'dtype'):
+            # For arrays with dtype attribute, check directly
+            self._input_z_is_bool = z_input.dtype == np.bool_
+        elif isinstance(z_input, (list, tuple)):
+            # For list/tuple inputs, convert and check
+            self._input_z_is_bool = np.asarray(z_input).dtype == np.bool_
+        else:
+            self._input_z_is_bool = False
+
         z = ma.masked_invalid(z, copy=False)
         self.zmax = float(z.max())
         self.zmin = float(z.min())

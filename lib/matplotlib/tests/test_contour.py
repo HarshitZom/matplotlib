@@ -693,3 +693,89 @@ def test_contour_remove():
     assert ax.get_children() != orig_children
     cs.remove()
     assert ax.get_children() == orig_children
+
+
+def test_contour_bool_autolevel():
+    # Test that boolean arrays automatically get levels=[0.5]
+    # Create a boolean array with alternating stripes
+    ii, jj = np.ogrid[:100, :100]
+    bool_array = (ii + jj) % 20 < 10
+
+    fig, (ax1, ax2) = plt.subplots(1, 2)
+
+    # Test contour with boolean array (should auto-detect)
+    cs1 = ax1.contour(bool_array)
+    assert len(cs1.levels) == 1
+    assert cs1.levels[0] == 0.5
+
+    # Test that explicit levels still work
+    cs2 = ax2.contour(bool_array, levels=[0.3, 0.7])
+    assert len(cs2.levels) == 2
+    assert_array_almost_equal(cs2.levels, [0.3, 0.7])
+
+    plt.close(fig)
+
+
+def test_contourf_bool_autolevel():
+    # Test that boolean arrays work with contourf
+    # For filled contours, we need at least 2 levels
+    ii, jj = np.ogrid[:50, :50]
+    bool_array = (ii + jj) % 10 < 5
+
+    fig, ax = plt.subplots()
+
+    # contourf with boolean array should use [0, 0.5, 1] or similar
+    # Since filled contours need at least 2 levels, and we have bool data (0, 1),
+    # it should create levels that span the data range appropriately
+    cs = ax.contourf(bool_array)
+    # Should have multiple levels for filled contours
+    assert len(cs.levels) >= 2
+    # Levels should be within the boolean data range [0, 1]
+    assert cs.levels[0] >= 0
+    assert cs.levels[-1] <= 1
+
+    plt.close(fig)
+
+
+def test_contour_bool_with_xy():
+    # Test boolean array with explicit X, Y coordinates
+    x = np.arange(50)
+    y = np.arange(50)
+    X, Y = np.meshgrid(x, y)
+    bool_array = (X + Y) % 10 < 5
+
+    fig, ax = plt.subplots()
+    cs = ax.contour(X, Y, bool_array)
+    assert len(cs.levels) == 1
+    assert cs.levels[0] == 0.5
+
+    plt.close(fig)
+
+
+def test_contour_bool_masked_array():
+    # Test boolean masked array
+    ii, jj = np.ogrid[:50, :50]
+    bool_array = (ii + jj) % 10 < 5
+    mask = np.zeros_like(bool_array, dtype=bool)
+    mask[20:30, 20:30] = True
+    bool_masked = np.ma.array(bool_array, mask=mask)
+
+    fig, ax = plt.subplots()
+    cs = ax.contour(bool_masked)
+    assert len(cs.levels) == 1
+    assert cs.levels[0] == 0.5
+
+    plt.close(fig)
+
+
+def test_contour_bool_explicit_integer_levels():
+    # Test that explicit integer level count still works with boolean arrays
+    ii, jj = np.ogrid[:50, :50]
+    bool_array = (ii + jj) % 10 < 5
+
+    fig, ax = plt.subplots()
+    # Explicitly request 5 levels - should override auto-detection
+    cs = ax.contour(bool_array, 5)
+    assert len(cs.levels) == 5
+
+    plt.close(fig)
