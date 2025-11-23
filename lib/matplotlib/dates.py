@@ -797,7 +797,8 @@ class ConciseDateFormatter(ticker.Formatter):
         # 3: hours, 4: minutes, 5: seconds, 6: microseconds
         for level in range(5, -1, -1):
             if len(np.unique(tickdate[:, level])) > 1:
-                if level < 2:
+                if level == 0:
+                    # If years are different, don't show offset
                     show_offset = False
                 break
             elif level == 0:

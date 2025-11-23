@@ -1307,6 +1307,42 @@ def test_concise_formatter_call():
     assert formatter.format_data_short(19002.0) == '2022-01-10 00:00:00'
 
 
+def test_concise_formatter_year_shows_for_month_ticks():
+    """
+    Test that the year appears in the offset when plotting data
+    spanning less than 12 months that doesn't include January.
+
+    This is a regression test for the bug where if you plot from Feb to Aug,
+    the year would not show up anywhere because the condition `if level < 2`
+    was incorrectly hiding the offset for both year AND month level changes.
+    """
+    # Create dates from Feb to Aug 2021 (no January)
+    dates = [
+        datetime.datetime(2021, 2, 1),
+        datetime.datetime(2021, 3, 1),
+        datetime.datetime(2021, 4, 1),
+        datetime.datetime(2021, 5, 1),
+        datetime.datetime(2021, 6, 1),
+        datetime.datetime(2021, 7, 1),
+    ]
+    date_nums = mdates.date2num(dates)
+
+    locator = mdates.AutoDateLocator()
+    formatter = mdates.ConciseDateFormatter(locator)
+
+    # Format the ticks
+    labels = formatter.format_ticks(date_nums)
+    offset = formatter.get_offset()
+
+    # The offset should contain '2021' since all dates are in 2021
+    # but the months vary (Feb through Jul)
+    assert '2021' in offset, f"Expected year '2021' in offset, got: '{offset}'"
+
+    # The labels should show months without repeating the year
+    # (since the year is in the offset)
+    assert labels == ['Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul']
+
+
 @pytest.mark.parametrize('span, expected_locator',
                          ((0.02, mdates.MinuteLocator),
                           (1, mdates.HourLocator),
