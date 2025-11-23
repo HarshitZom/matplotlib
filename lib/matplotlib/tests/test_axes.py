@@ -5673,6 +5673,30 @@ def test_relim_visible_only():
     assert ax.get_ylim() == y1
 
 
+def test_relim_with_collections():
+    """Test that relim() properly handles Collection artists like PolyCollections."""
+    fig, ax = plt.subplots()
+    x = [0, 1, 2]
+    y1 = [1, 2, 3]
+    y2 = [2, 3, 4]
+
+    # Add a PolyCollection via stackplot
+    ax.stackplot(x, y1, y2)
+
+    # Store original data limits
+    original_xlim = ax.dataLim.intervalx.copy()
+    original_ylim = ax.dataLim.intervaly.copy()
+
+    # Call relim() - it should recompute limits including the PolyCollection
+    ax.relim()
+
+    # Data limits should still be finite and close to original
+    assert np.all(np.isfinite(ax.dataLim.intervalx))
+    assert np.all(np.isfinite(ax.dataLim.intervaly))
+    assert_allclose(ax.dataLim.intervalx, original_xlim, rtol=1e-10)
+    assert_allclose(ax.dataLim.intervaly, original_ylim, rtol=1e-10)
+
+
 def test_text_labelsize():
     """
     tests for issue #1172
@@ -7136,6 +7160,31 @@ def test_twinx_knows_limits():
     ax2.plot([0, 0.5], [1, 2])
 
     assert_array_equal(xtwin.viewLim.intervalx, ax2.viewLim.intervalx)
+
+
+def test_twinx_with_stackplot_datalims():
+    """Test that stackplot data limits are preserved after twinx and plot."""
+    df1_index = ['16 May', '17 May']
+    df1_values = [-22.717708333333402, 26.584999999999937]
+    df2_values = [-0.08501399999999998, -2.9833019999999966]
+
+    fig, ax1 = plt.subplots()
+    ax1.stackplot(df1_index, df1_values)
+
+    # Store ax1's y-axis data limits after stackplot
+    y_limits_after_stackplot = ax1.dataLim.intervaly.copy()
+
+    ax2 = ax1.twinx()
+    ax2.plot(df1_index, df2_values)
+
+    # After plotting on ax2, ax1's y-axis data limits should remain finite
+    # and should not be replaced with inf/-inf
+    assert np.all(np.isfinite(ax1.dataLim.intervaly)), \
+        f"ax1 dataLim.intervaly became {ax1.dataLim.intervaly}"
+
+    # The limits should be approximately the same as before
+    assert_allclose(ax1.dataLim.intervaly, y_limits_after_stackplot,
+                    rtol=1e-10)
 
 
 def test_zero_linewidth():
